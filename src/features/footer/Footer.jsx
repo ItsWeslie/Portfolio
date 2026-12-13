@@ -8,30 +8,32 @@ export default function Footer() {
           <span>
             <img
               src={profile}
-              alt="profile.png"
-              className="w-10 h-10 rounded-full"
+              alt=""
+              className="sw-brand-logo"
             />
           </span>
           <b>Sam Weslie Prabhakaran</b>
         </div>
-        <p>Building better tomorrow with technology</p>
-        <div>
+        <p>Software engineer · Personal portfolio</p>
+        <div className="sw-footer-links">
           <a
             href="https://github.com/ItsWeslie"
+            aria-label="GitHub"
             target="_blank"
             rel="noreferrer"
           >
-            <Github />
+            <Github aria-hidden="true" />
           </a>
           <a
             href="https://www.linkedin.com/in/samweslie14/"
+            aria-label="LinkedIn"
             target="_blank"
             rel="noreferrer"
           >
-            <Linkedin />
+            <Linkedin aria-hidden="true" />
           </a>
-          <a href="mailto:itssamwesliehere@gmail.com">
-            <Mail />
+          <a href="mailto:itssamwesliehere@gmail.com" aria-label="Email Sam">
+            <Mail aria-hidden="true" />
           </a>
         </div>
       </footer>
