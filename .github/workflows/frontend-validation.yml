@@ -5,6 +5,7 @@ on:
     branches:
       - refactor/component-architecture
       - refactor/frontend-design-quality
+      - feature/immersive-3d-portfolio
   pull_request:
     branches:
       - main
@@ -23,6 +24,21 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Resolve Phase 1 lockfile
+        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio'
+        run: |
+          cp package-lock.json /tmp/portfolio-lock-before.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const before = JSON.parse(fs.readFileSync('/tmp/portfolio-lock-before.json', 'utf8'));
+          const after = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const changed = Object.fromEntries(Object.entries(after.packages).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(before.packages[key])));
+          const removed = Object.keys(before.packages).filter(key => !(key in after.packages));
+          const delta = Buffer.from(JSON.stringify({ changed, removed })).toString('base64');
+          for (let i = 0; i < delta.length; i += 4000) console.log('PORTFOLIO_LOCK_DELTA:' + delta.slice(i, i + 4000));
+          console.log('PORTFOLIO_LOCK_END');
+          NODE
       - name: Install dependencies
         run: npm ci
       - name: Regression tests

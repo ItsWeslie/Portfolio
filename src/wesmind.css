@@ -23,7 +23,7 @@
   animation: wes-enter .28s ease-out both;
 }
 
-.wes-panel::backdrop { background: rgba(0, 10, 5, .44); }
+.wes-panel::backdrop { background: var(--dialog-backdrop); }
 @keyframes wes-enter {
   from { opacity: 0; transform: translateX(24px); }
   to { opacity: 1; transform: translateX(0); }
@@ -53,7 +53,7 @@
   color: var(--accent);
 }
 .wes-logo b { font-size: 32px; line-height: 1; font-weight: 850; letter-spacing: -.14em; transform: translateX(-2px); }
-.wes-logo svg { position: absolute; width: 10px; height: 10px; top: 1px; right: 0; fill: var(--accent); stroke: var(--accent); }
+.wes-logo svg { position: absolute; width: 10px; height: 10px; top: 1px; right: 0; fill: var(--gold); stroke: var(--gold-ink); }
 
 .wes-close {
   width: 44px;

@@ -151,7 +151,7 @@
   color: var(--text);
   overflow: auto;
 }
-.cert-lightbox::backdrop { background: rgba(1, 8, 5, .85); }
+.cert-lightbox::backdrop { background: var(--dialog-backdrop); }
 .cert-lightbox-content { padding: clamp(14px, 3vw, 24px); }
 .cert-lightbox-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .cert-lightbox-heading strong { font-size: 16px; font-weight: 600; }

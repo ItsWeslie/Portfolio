@@ -16,7 +16,7 @@
 }
 .dev-ticker-message { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .dev-ticker-message p { margin: 0; font-size: 12px; line-height: 1.4; }
-.dev-ticker-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--accent); }
+.dev-ticker-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--gold-ink); }
 .dev-ticker-close { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
 .dev-ticker-close:hover { color: var(--accent); }
 .dev-ticker-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

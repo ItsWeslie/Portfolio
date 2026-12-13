@@ -1,0 +1,10 @@
+/* Keep section layout and content intact while introducing editorial type. */
+.hero-copy h1,
+.sw-block h2,
+.contact-section h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+.hero-copy h1 span { font-style: italic; }
+.welcome-track { font-family: var(--font-display); font-weight: 600; }

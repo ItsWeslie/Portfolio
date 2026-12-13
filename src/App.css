@@ -5,8 +5,8 @@
   z-index: 99999;
   display: grid;
   place-items: center;
-  color: var(--text, #0b1712);
-  background: var(--bg, #f5f8f6);
+  color: var(--text, #292121);
+  background: var(--bg, #f3efe6);
   font-family: var(--font-body, system-ui, sans-serif);
 }
 
@@ -27,8 +27,8 @@
 }
 
 .welcome-line { display: block; }
-.welcome-line-primary { color: var(--text, #0b1712); }
-.welcome-line-accent { color: var(--accent, #087a4c); }
+.welcome-line-primary { color: var(--text, #292121); }
+.welcome-line-accent { color: var(--accent, #76253f); }
 
 /* Layered SVG shape morph uncovers the portfolio. */
 .portfolio-loader-reveal { background: transparent; }
@@ -42,8 +42,8 @@
   pointer-events: none;
 }
 
-.shape-morph-base { fill: var(--bg, #f5f8f6); }
-.shape-morph-accent { fill: var(--accent, #087a4c); }
+.shape-morph-base { fill: var(--bg, #f3efe6); }
+.shape-morph-accent { fill: var(--accent, #76253f); }
 
 @media (prefers-reduced-motion: reduce) {
   .portfolio-loader { display: none; }
