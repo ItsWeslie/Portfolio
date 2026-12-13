@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import useAnimationVisibility from "../../hooks/useAnimationVisibility";
+import usePointerTilt from "../../hooks/usePointerTilt";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Code2, FolderCode, MessageCircle } from "lucide-react";
 import { ShimmerButton } from "../../components/magicui/shimmer-button";
@@ -32,16 +33,10 @@ export default function WesMindShowcase() {
   const stage = useRef(null);
   const copy = useRef(null);
   const copyActive = useAnimationVisibility(copy);
-  function move(event) {
-    if (reduceMotion || event.pointerType !== "mouse") return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    stage.current?.style.setProperty("--orb-x", (0.5 - (event.clientY - rect.top) / rect.height) * 26 + "deg");
-    stage.current?.style.setProperty("--orb-y", ((event.clientX - rect.left) / rect.width - 0.5) * 26 + "deg");
-  }
-  function reset() {
-    stage.current?.style.setProperty("--orb-x", "0deg");
-    stage.current?.style.setProperty("--orb-y", "0deg");
-  }
+  const { move, reset } = usePointerTilt(stage, reduceMotion, {
+    xName: "--orb-x", yName: "--orb-y", xRange: 26, yRange: 26,
+    swap: true, invertY: true, unit: "deg",
+  });
   return (
     <section id="wesmind" className="sw-section sw-block wes-showcase" aria-labelledby="wes-showcase-title">
       <motion.div className="wes-showcase-grid"
