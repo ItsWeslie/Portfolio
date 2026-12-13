@@ -76,18 +76,19 @@ try {
   assert.equal(await page.locator(".wave-lab").count(), 0);
   console.log("PASS: normal portfolio remains separate from the design lab.");
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.locator(".hero-portrait-image").waitFor({state:"visible"});
+  await page.locator(".editorial-portrait-image").waitFor({state:"visible"});
   await page.waitForFunction(() => {
-    const img = document.querySelector(".hero-portrait-image");
-    return img?.complete && img.naturalWidth > 0;
+    const img = document.querySelector(".editorial-portrait-image");
+    return img?.dataset.ready === "true" && img.width > 0;
   });
-  assert.equal(await page.getByRole("heading", { name: "Beyond the code.", level: 1 }).count(), 1);
+  assert.equal(await page.getByRole("heading", { name: "Sam Weslie Prabhakaran", level: 1 }).count(), 1);
   assert.equal(await page.locator("#home a[href='#projects']").count(),1);
   assert.equal(await page.locator("#home a[download]").count(),1);
-  await page.locator(".hero-portrait[data-scene-ready=true]").waitFor({timeout:25000});
-  await page.locator(".hero-portrait-wave canvas").waitFor({state:"visible",timeout:25000});
+  assert.equal(await page.locator(".hero-portrait-wave").count(), 0);
+  assert.match(await page.locator(".editorial-quote").innerText(), /Where words end,/);
+  const center = await page.locator(".editorial-portrait-image").boundingBox();
+  assert.ok(Math.abs(center.x + center.width / 2 - 720) < 20);
   await page.waitForTimeout(1800);
-  await page.locator(".hero-motion-toggle").click();
   await page.waitForTimeout(500);
   await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
   await page.waitForTimeout(350);
@@ -98,7 +99,7 @@ try {
   await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
   await page.waitForTimeout(350);
   await page.screenshot({path:"wave-screenshots/hero-dark.png"});
-  await page.locator("#home").getByRole("button",{name:"Ask WesMind"}).click();
+  await page.locator("#home").getByRole("button",{name:"Meet WesMind"}).click();
   await page.locator("#wesmind-dialog[open]").waitFor();
   await page.keyboard.press("Escape");
   await page.locator("#wesmind-dialog[open]").waitFor({state:"hidden"});
@@ -109,7 +110,7 @@ try {
   await page.waitForTimeout(350);
   await page.screenshot({path:"wave-screenshots/hero-mobile.png"});
   assert.deepEqual(errors,[]);
-  console.log("PASS: portrait asset, hero actions, theme switching, motion control and mobile layout.");
+  console.log("PASS: portrait asset, hero actions, theme switching, centered portrait and mobile layout.");
 } finally {
   await browser.close();
 }
