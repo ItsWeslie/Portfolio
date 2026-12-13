@@ -459,8 +459,7 @@ try {
   await menuToggle.click();
   await menu.waitFor({state:"visible"});
   await page.setViewportSize({width:1280,height:720});
-  await page.waitForFunction(() => !document.querySelector("#sw-mobile-menu").open);
-  assert.equal(await menuToggle.getAttribute("aria-expanded"),"false");
+  await page.waitForFunction(() => !document.querySelector("#sw-mobile-menu").open && document.querySelector(".editorial-nav .sw-mobile-menu-toggle")?.getAttribute("aria-expanded")==="false");
   await page.emulateMedia({reducedMotion:"no-preference"});
   console.log("PASS: 13 viewport sizes, narrow project cards, compact chat and navigation breakpoint.");
   
