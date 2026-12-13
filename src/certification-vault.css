@@ -182,3 +182,64 @@
   .cert-sort { align-self: flex-start; }
   .cert-actions .sw-btn { flex: 1 1 auto; }
 }
+
+/* Keep the searchable library and original certificate preview, refine the presentation. */
+#certifications .cert-intro .eyebrow { color: var(--gold-ink); }
+#certifications .cert-intro h2 { font-weight: 400; }
+#certifications .cert-intro h2 em { color: var(--gold-ink); font-weight: 400; }
+#certifications .cert-search { background: transparent; }
+#certifications .cert-search input { padding: 0; box-shadow: none; border: 0; }
+#certifications .cert-search:focus-within { border-color: var(--gold-ink); }
+#certifications .cert-filters button { height: 40px; }
+#certifications .cert-filters button:hover, #certifications .cert-filters button.active {
+  color: var(--gold-ink); border-color: var(--gold-ink);
+}
+#certifications .cert-filters button.active { background: color-mix(in srgb, var(--gold) 10%, var(--bg)); }
+#certifications .cert-reset { color: var(--gold-ink); }
+#certifications .cert-row {
+  grid-template-columns: 22px minmax(0, 1fr) 18px;
+  height: auto; white-space: normal; border-radius: 0;
+  transition: background-color .25s ease, border-color .25s ease;
+}
+#certifications .cert-row:active { transform: none; translate: none; }
+#certifications .cert-row:hover, #certifications .cert-row.active { background: color-mix(in srgb, var(--gold) 7%, transparent); }
+#certifications .cert-row.active { border-inline-start-color: var(--gold-ink); }
+.cert-row-number { color: var(--gold-ink); font: 500 10px/1.5 var(--font-code); }
+#certifications .cert-row-copy strong { font: 500 clamp(16px, 1.6vw, 20px)/1.35 var(--font-display); }
+#certifications .cert-row.active > svg { color: var(--gold-ink); }
+#certifications .cert-row > svg { transition: transform .25s ease, color .25s ease; }
+#certifications .cert-preview {
+  border-radius: 10px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 5%, var(--surface2)), var(--surface2) 65%);
+}
+#certifications .cert-preview h3 { font-family: var(--font-display); font-weight: 400; }
+#certifications .cert-document {
+  padding: 6px; border: 1px solid color-mix(in srgb, var(--gold-ink) 65%, var(--line));
+  border-radius: 5px; background: color-mix(in srgb, var(--gold) 8%, var(--bg));
+  transition: box-shadow .25s ease, border-color .25s ease;
+}
+#certifications .cert-document img { background: var(--bg); }
+#certifications .cert-category { font-family: var(--font-code); color: var(--gold-ink); }
+#certifications .cert-actions [data-slot="button"] {
+  min-height: 44px; color: var(--text); border-color: var(--line); background: transparent; cursor: pointer;
+}
+#certifications .cert-actions [data-slot="button"]:hover { color: var(--gold-ink); border-color: var(--gold-ink); }
+#certifications .cert-actions .cert-primary {
+  background: var(--gold-ink); color: var(--bg); border-color: var(--gold-ink);
+}
+#certifications .cert-actions .cert-primary:hover { color: var(--bg); opacity: .87; }
+#certifications .cert-pagination button.active { background: var(--gold-ink); color: var(--bg); border-color: var(--gold-ink); }
+#certifications .cert-lightbox { border-radius: 10px; }
+#certifications .cert-lightbox-heading strong { font: 500 20px/1.35 var(--font-display); }
+@media (hover: hover) and (pointer: fine) {
+  #certifications .cert-row:hover > svg { transform: translateX(3px); color: var(--gold-ink); }
+  #certifications .cert-document:hover { border-color: var(--gold-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 10%, transparent); }
+}
+@media (max-width: 620px) {
+  #certifications .cert-row { gap: 8px; padding-inline: 10px; }
+  #certifications .cert-actions [data-slot="button"] { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #certifications .cert-row, #certifications .cert-row > svg, #certifications .cert-document { transition: none; }
+  #certifications .cert-row:hover > svg { transform: none; }
+}
