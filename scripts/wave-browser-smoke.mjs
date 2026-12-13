@@ -106,6 +106,30 @@ try {
     document.querySelector('.sw-desktop-nav a[href="#about"]')?.getAttribute("aria-current") === "location");
   await page.waitForTimeout(550);
   await page.screenshot({path:"wave-screenshots/editorial-nav-scrolled.png"});
+  const about = page.locator("#about");
+  const chapters = about.locator(".about-chapter");
+  assert.equal(await chapters.count(), 3);
+  assert.match(await chapters.nth(0).innerText(), /Curious by nature\./);
+  assert.match(await chapters.nth(1).innerText(), /From ideas\s+to reality\./);
+  assert.match(await chapters.nth(2).innerText(), /Beyond software\./);
+  assert.equal(await about.locator(".about-avatar").count(), 1);
+  assert.equal(await about.locator(".about-avatar-sticky").evaluate(el => getComputedStyle(el).position), "sticky");
+  await page.waitForFunction(() => {
+    const img = document.querySelector("#about .avatar-3d");
+    return img?.complete && img.naturalWidth > 0;
+  });
+  await page.waitForTimeout(700);
+  await page.screenshot({path:"wave-screenshots/about-dark.png"});
+  await chapters.nth(1).evaluate(el => el.scrollIntoView({block:"center", behavior:"instant"}));
+  await page.waitForFunction(() => document.querySelector(".about-progress-caption")?.textContent.includes("02 / 03"));
+  const avatarBounds = await about.locator(".about-avatar-sticky").boundingBox();
+  assert.ok(avatarBounds.y >= 0 && avatarBounds.y + avatarBounds.height <= 900, "Sticky avatar remains within desktop viewport");
+  await page.waitForTimeout(700);
+  await page.screenshot({path:"wave-screenshots/about-chapter-two.png"});
+  await chapters.nth(2).evaluate(el => el.scrollIntoView({block:"center", behavior:"instant"}));
+  await page.waitForFunction(() => document.querySelector(".about-progress-caption")?.textContent.includes("03 / 03"));
+  console.log("PASS: editorial About chapters, original avatar and scroll progress.");
+
   await editorialNav.getByRole("link", { name: "Sam Weslie Prabhakaran — Home" }).click();
   await page.waitForFunction(() => window.scrollY <= 2 && !document.querySelector(".editorial-nav")?.classList.contains("is-scrolled"));
 
@@ -136,6 +160,15 @@ try {
   await menu.getByRole("link", {name:"Projects",exact:true}).click();
   await page.waitForFunction(() => !document.querySelector("#sw-mobile-menu").open && location.hash === "#projects");
   console.log("PASS: editorial navbar scroll, section links, mobile dialog and theme switch.");
+  await page.evaluate(() => document.querySelector("#about").scrollIntoView({behavior:"instant"}));
+  await page.waitForTimeout(750);
+  assert.equal(await about.locator(".about-avatar-sticky").evaluate(el => getComputedStyle(el).position), "static");
+  const mobileAvatar = await about.locator(".about-avatar").boundingBox();
+  const mobileFirstChapter = await chapters.nth(0).boundingBox();
+  assert.ok(mobileAvatar.y + mobileAvatar.height <= mobileFirstChapter.y, "Avatar precedes the narrative on mobile");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await page.screenshot({path:"wave-screenshots/about-mobile-light.png"});
+
 
   assert.deepEqual(errors,[]);
   console.log("PASS: portrait asset, hero actions, theme switching, centered portrait and mobile layout.");
