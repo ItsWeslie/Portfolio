@@ -34,6 +34,9 @@ jobs:
           # CI preview only: the browser intercepts this endpoint, never the live API.
           VITE_WESMIND_API_URL: /__wesmind-smoke-api
         run: npm run build
+      - name: Initial bundle budget
+        if: github.ref == 'refs/heads/feature/editorial-identity-hero'
+        run: node scripts/check-build.mjs
       - name: ESLint
         run: npm run lint
       - name: Install preview browser
