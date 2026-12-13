@@ -330,3 +330,17 @@
   .wes-float, .wes-showcase-example { transition: none; }
   .wes-float:hover { transform: none; }
 }
+
+/* Keep the shared neural orb compact in the navigation controls. */
+.sw-nav .wes-nav-button .wes-orb,
+.editorial-menu-bottom button .wes-orb {
+  --orb-size: 28px;
+}
+.sw-nav .wes-nav-button .wes-orb-sphere b,
+.editorial-menu-bottom button .wes-orb-sphere b {
+  font-size: 12px;
+}
+.sw-nav .wes-nav-button .wes-orb-sphere,
+.editorial-menu-bottom button .wes-orb-sphere {
+  box-shadow: 0 0 5px #b89b5e38;
+}
