@@ -385,3 +385,24 @@
   .wes-panel[open][data-state] .wes-brand .wes-orb { animation: none; }
   .wes-orb-reply-pulse { display: none; }
 }
+
+/* Compact screen chat and feature descriptions retain comfortable reading sizes. */
+@media (max-width: 420px) {
+  .wes-showcase-features { grid-template-columns: minmax(0,1fr); }
+  .wes-showcase-feature, .wes-showcase-feature:first-child { padding: 14px 0; }
+  .wes-showcase-feature + .wes-showcase-feature { border-left: 0; border-top: 1px solid var(--line); }
+  .wes-showcase-feature h3 { font-size: 19px; }
+  .wes-showcase-feature p { font-size: 13px; }
+  .wes-head { gap: 8px; padding-inline: 12px; }
+  .wes-brand { min-width: 0; gap: 8px; }
+  .wes-head-actions { flex: none; gap: 3px; }
+  .wes-panel .wes-close { width: 40px; height: 40px; }
+  .wes-chat { padding-inline: 12px; }
+  .wes-panel .wes-prompts button { padding: 10px; }
+}
+@media (max-height: 520px) {
+  .wes-panel[open] { inset-block: 7px; }
+  .wes-head { padding-block: 8px; }
+  .wes-panel footer { padding-block: 6px; }
+  .wes-welcome .wes-orb { --orb-size: 70px; }
+}
