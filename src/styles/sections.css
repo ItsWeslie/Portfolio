@@ -1,5 +1,5 @@
 .sw-block {
-  padding: var(--section-space) 0;
+  padding: 0 0 var(--section-space);
 }
 
 .sw-block h2,
