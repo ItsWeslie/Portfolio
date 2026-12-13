@@ -3,7 +3,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { getSceneQuality, supportsWebGL2 } from "./sceneConfig";
 import SceneErrorBoundary from "./SceneErrorBoundary";
-import SceneFallback from "./SceneFallback";
+import SoftwareWave from "./SoftwareWave";
 import SceneLighting from "./SceneLighting";
 import ParametricWave from "./ParametricWave";
 
@@ -27,8 +27,8 @@ function SceneCamera({ onLost, reducedMotion }) {
     minAzimuthAngle={-Math.PI / 2.5} maxAzimuthAngle={Math.PI / 2.5} />;
 }
 
-export default function SceneCanvas({ theme, playing, speed, reducedMotion, mobile }) {
-  const [supported] = useState(supportsWebGL2);
+export default function SceneCanvas({ theme, playing, speed, reducedMotion, mobile, renderer = "auto" }) {
+  const [supported] = useState(() => renderer !== "software" && supportsWebGL2());
   const [lost, setLost] = useState(false);
   const [visible, setVisible] = useState(true);
   const [pageVisible, setPageVisible] = useState(() => !document.hidden);
@@ -47,6 +47,7 @@ export default function SceneCanvas({ theme, playing, speed, reducedMotion, mobi
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
   const active = playing && quality.animate && visible && pageVisible;
+  const software = (reason) => <SoftwareWave theme={theme} playing={playing} speed={speed} mobile={mobile} reducedMotion={reducedMotion} reason={reason} />;
   const move = (event) => {
     if (event.pointerType !== "mouse") return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -54,12 +55,12 @@ export default function SceneCanvas({ theme, playing, speed, reducedMotion, mobi
   };
   return (
     <div className="wave-scene" ref={wrapper} onPointerMove={move} onPointerLeave={() => { pointer.current.active = false; }}>
-      {supported && !lost ? (
-        <SceneErrorBoundary fallback={<SceneFallback reason="The 3D scene could not initialize." />}>
+      {renderer !== "software" && supported && !lost ? (
+        <SceneErrorBoundary fallback={software("WebGL initialization failed · Software 3D renderer")}>
           <Canvas dpr={quality.dpr} frameloop={active ? "always" : "demand"}
             camera={{ position: [4.3, 3, 9.7], fov: 42, near: 0.1, far: 100 }}
             gl={{ alpha: true, antialias: true, powerPreference: "default" }}
-            fallback={<SceneFallback />} aria-label="Interactive three-dimensional parametric wave">
+            aria-label="Interactive three-dimensional parametric wave">
             <Suspense fallback={null}>
               <SceneLighting theme={theme} />
               <ParametricWave segments={quality.segments} playing={active} speed={speed} pointer={pointer} reducedMotion={reducedMotion} />
@@ -67,7 +68,7 @@ export default function SceneCanvas({ theme, playing, speed, reducedMotion, mobi
             </Suspense>
           </Canvas>
         </SceneErrorBoundary>
-      ) : <SceneFallback reason={lost ? "The graphics context was lost." : undefined} />}
+      ) : software(lost ? "Graphics context lost · Software 3D renderer" : renderer === "software" ? "Software 3D renderer" : "WebGL unavailable · Software 3D renderer")}
     </div>
   );
 }

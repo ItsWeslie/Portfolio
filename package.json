@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "lab": "vite --open '/?preview=parametric-wave'"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",

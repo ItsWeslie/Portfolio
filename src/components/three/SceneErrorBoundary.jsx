@@ -8,6 +8,10 @@ export default class SceneErrorBoundary extends Component {
     return { failed: true };
   }
 
+  componentDidCatch(error) {
+    console.error("3D scene initialization failed:", error);
+  }
+
   render() {
     return this.state.failed ? this.props.fallback : this.props.children;
   }

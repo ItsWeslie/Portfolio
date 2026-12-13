@@ -10,7 +10,8 @@ await mkdir("wave-screenshots", { recursive: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("pageerror", (error) => { errors.push(error.message); console.log("PAGE ERROR:",error.message); });
+  page.on("console", msg => { if (msg.type() === "error" || msg.type() === "warning") console.log("BROWSER:",msg.text()); });
   await page.goto(url);
   const canvas = page.locator(".wave-scene canvas");
   await canvas.waitFor({ state: "visible", timeout: 25000 });
@@ -19,7 +20,7 @@ try {
     return canvas?.getContext("webgl2") && canvas.width > 0 && canvas.height > 0;
   });
   await page.waitForTimeout(1200);
-  assert.equal(await page.locator(".wave-fallback").count(), 0, "WebGL should render");
+  assert.equal(await page.locator(".software-wave:visible").count(), 0, "WebGL should render");
   const before = await canvas.screenshot();
   await page.waitForTimeout(650);
   const after = await canvas.screenshot();
@@ -60,11 +61,15 @@ try {
     };
   });
   await fallback.goto(url);
-  await fallback.locator(".wave-fallback").waitFor();
-  assert.equal(await fallback.locator(".wave-scene canvas").count(), 0);
+  await fallback.locator(".software-wave canvas").waitFor();
+  const software = fallback.locator(".software-wave canvas");
+  await fallback.waitForTimeout(700);
+  const first = await software.screenshot();
+  await fallback.waitForTimeout(700);
+  assert.notDeepEqual(first, await software.screenshot(), "Software renderer should animate");
   await fallback.screenshot({ path: "wave-screenshots/fallback.png", fullPage: true });
   await fallback.close();
-  console.log("PASS: unavailable-WebGL fallback.");
+  console.log("PASS: unavailable-WebGL interactive software renderer.");
 
   await page.goto("http://127.0.0.1:4173/");
   await page.locator("#home").waitFor();

@@ -10,6 +10,7 @@ export default function WavePreview() {
   const [theme, setTheme] = useTheme();
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
+  const [renderer, setRenderer] = useState(() => new URLSearchParams(location.search).get("renderer") === "software" ? "software" : "auto");
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 700px)").matches);
   const reducedMotion = Boolean(useReducedMotion());
   useEffect(() => {
@@ -33,10 +34,11 @@ export default function WavePreview() {
         <p>A computational sculpture in antique gold and burgundy ceramic.</p>
       </div>
       <section className="wave-stage" aria-label="Parametric Wave design preview">
-        <SceneCanvas theme={theme} playing={playing} speed={speed} mobile={mobile} reducedMotion={reducedMotion} />
+        <SceneCanvas key={renderer} renderer={renderer} theme={theme} playing={playing} speed={speed} mobile={mobile} reducedMotion={reducedMotion} />
         <span className="wave-stage-label">{mobile ? "24" : "48"} FINS / PROCEDURAL GEOMETRY</span>
       </section>
       <div className="wave-lab-controls">
+        <label>Renderer <select value={renderer} onChange={(event) => setRenderer(event.target.value)}><option value="auto">Automatic (WebGL)</option><option value="software">Software 3D</option></select></label>
         <button type="button" onClick={() => setPlaying((value) => !value)} disabled={reducedMotion} aria-pressed={!playing}>
           {playing && !reducedMotion ? <Pause size={17} /> : <Play size={17} />} {playing && !reducedMotion ? "Pause motion" : "Play motion"}
         </button>
