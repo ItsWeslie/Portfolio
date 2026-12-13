@@ -67,6 +67,14 @@ try {
   const first = await software.screenshot();
   await fallback.waitForTimeout(700);
   assert.notDeepEqual(first, await software.screenshot(), "Software renderer should animate");
+  await fallback.getByRole("button",{name:"Pause motion"}).click();
+  await fallback.waitForTimeout(200);
+  const paused = await software.screenshot();
+  await fallback.waitForTimeout(400);
+  assert.deepEqual(paused,await software.screenshot(),"Paused software renderer remains static");
+  await fallback.getByRole("button",{name:"Play motion"}).click();
+  await fallback.waitForTimeout(400);
+  assert.notDeepEqual(paused,await software.screenshot(),"Software renderer resumes after pause");
   await fallback.screenshot({ path: "wave-screenshots/fallback.png", fullPage: true });
   await fallback.close();
   console.log("PASS: unavailable-WebGL interactive software renderer.");
@@ -236,6 +244,22 @@ try {
   assert.equal(await wesShowcase.locator('[data-slot="border-beam"]').evaluate(el => getComputedStyle(el).pointerEvents), "none");
   const beam = wesShowcase.locator('[data-slot="border-beam"]');
   assert.match(await beam.evaluate(el => getComputedStyle(el).maskComposite), /exclude/);
+  // Visibility gating: offscreen animation is paused without removing its content.
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  await page.waitForFunction(()=>document.querySelector("#wesmind .wes-orb")?.dataset.motionActive==="false" &&
+    document.querySelector("#wesmind .wes-showcase-copy")?.dataset.motionActive==="false" &&
+    document.querySelector("#wesmind [data-slot='border-beam']")?.dataset.motionActive==="false");
+  assert.equal(await wesShowcase.locator(".wes-orb-outer").evaluate(el=>getComputedStyle(el).animationPlayState),"paused");
+  assert.equal(await shimmer.locator(".animate-shimmer-slide").evaluate(el=>getComputedStyle(el).animationPlayState),"paused");
+  await wesShowcase.locator(".wes-showcase-orb").scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>document.querySelector("#wesmind .wes-orb")?.dataset.motionActive==="true");
+  assert.equal(await wesShowcase.locator(".wes-orb-outer").evaluate(el=>getComputedStyle(el).animationPlayState),"running");
+  await shimmer.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>document.querySelector("#wesmind .wes-showcase-copy")?.dataset.motionActive==="true");
+  assert.equal(await shimmer.locator(".animate-shimmer-slide").evaluate(el=>getComputedStyle(el).animationPlayState),"running");
+  await beam.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>document.querySelector("#wesmind [data-slot='border-beam']")?.dataset.motionActive==="true");
+  await page.waitForTimeout(150);
   const beamOffset = await beam.locator("div").evaluate(el => getComputedStyle(el).offsetDistance);
   await page.waitForTimeout(300);
   assert.notEqual(await beam.locator("div").evaluate(el => getComputedStyle(el).offsetDistance), beamOffset);
