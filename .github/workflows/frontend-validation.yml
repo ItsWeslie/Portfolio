@@ -6,6 +6,7 @@ on:
       - refactor/component-architecture
       - refactor/frontend-design-quality
       - feature/immersive-3d-portfolio
+      - feature/editorial-identity-hero
   pull_request:
     branches:
       - main
@@ -33,12 +34,12 @@ jobs:
       - name: ESLint
         run: npm run lint
       - name: Install preview browser
-        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio'
+        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero'
         run: |
           npm install --prefix "$RUNNER_TEMP/wave-browser" --no-save --package-lock=false playwright@1.51.1
           "$RUNNER_TEMP/wave-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Browser smoke test and capture 3D previews
-        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio'
+        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/wave-browser/node_modules/playwright/index.mjs
         run: |
@@ -51,7 +52,7 @@ jobs:
           done
           node scripts/wave-browser-smoke.mjs
       - name: Upload 3D preview screenshots
-        if: always() && github.ref == 'refs/heads/feature/immersive-3d-portfolio'
+        if: always() && (github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero')
         uses: actions/upload-artifact@v4
         with:
           name: parametric-wave-preview
