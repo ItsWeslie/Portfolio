@@ -4,9 +4,10 @@ import { ArrowUpRight, Code2, FolderCode, MessageCircle } from "lucide-react";
 import { ShimmerButton } from "../../components/magicui/shimmer-button";
 import { BorderBeam } from "../../components/magicui/border-beam";
 
-export function WesMindOrb({ size = "large", thinking = false }) {
+export function WesMindOrb({ size = "large", thinking = false, error = false, pulse = 0 }) {
   return (
-    <span className={`wes-orb wes-orb--${size}${thinking ? " is-thinking" : ""}`} aria-hidden="true">
+    <span className={`wes-orb wes-orb--${size}${thinking ? " is-thinking" : ""}${error ? " is-error" : ""}`} aria-hidden="true">
+      {pulse > 0 && <span key={pulse} className="wes-orb-reply-pulse" />}
       <span className="wes-orb-scene">
         <span className="wes-orb-outer"><span className="wes-orb-satellite" /></span>
         <span className="wes-orb-sphere"><b>W</b></span>
