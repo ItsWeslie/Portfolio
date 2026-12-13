@@ -1,25 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
-import { ArrowUp, ArrowUpRight, RotateCcw, Sparkles, X } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowUp, ArrowUpRight, RotateCcw, Sparkles, X, Code2, FolderCode, Award, MessageSquarePlus } from "lucide-react";
 import { requestWesMindReply } from "../features/wesmind/wesmindService";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { WesMindOrb } from "../features/wesmind/WesMindShowcase";
 import "../wesmind.css";
 
 const REQUEST_TIMEOUT_MS = 45000;
 const prompts = [
-  "Tell me about Sam's backend experience.",
-  "What projects has Sam built?",
-  "What technologies does Sam use?",
-  "Show me Sam's certifications.",
+  { label: "Explore projects", question: "What projects has Sam built?", Icon: FolderCode },
+  { label: "Technical skills", question: "What technologies does Sam use?", Icon: Code2 },
+  { label: "Engineering experience", question: "Tell me about Sam's backend experience.", Icon: Sparkles },
+  { label: "Certifications", question: "Show me Sam's certifications.", Icon: Award },
 ];
-
-function Logo() {
-  return (
-    <span className="wes-logo" aria-hidden="true">
-      <b>W</b>
-      <Sparkles />
-    </span>
-  );
-}
 
 export default function WesMind({ open = true, onClose = () => {} }) {
   const [message, setMessage] = useState("");
@@ -117,28 +111,38 @@ export default function WesMind({ open = true, onClose = () => {} }) {
     >
       <header className="wes-head">
         <div className="wes-brand">
-          <Logo />
+          <WesMindOrb size="small" thinking={typing} />
           <div>
-            <h2 id="wesmind-title">WesMind</h2>
+            <h2 id="wesmind-title">WesMind<span>.</span></h2>
             <p>Portfolio intelligence</p>
           </div>
         </div>
-        <button type="button" className="wes-close" onClick={onClose} aria-label="Close WesMind">
-          <X size={20} aria-hidden="true" />
-        </button>
+        <div className="wes-head-actions">
+          <Button type="button" variant="ghost" size="icon-lg" className="wes-close"
+            disabled={typing || !messages.length} aria-label="Clear conversation" title="Clear conversation"
+            onClick={() => { setMessages([]); setMessage(""); setError(null); chatRef.current?.scrollTo({ top: 0 }); }}>
+            <MessageSquarePlus size={20} aria-hidden="true" />
+          </Button>
+          <Button type="button" variant="outline" size="icon-lg" className="wes-close" onClick={onClose} aria-label="Close WesMind">
+            <X size={20} aria-hidden="true" />
+          </Button>
+        </div>
       </header>
 
       <div className="wes-chat" ref={chatRef}>
         {!messages.length && (
           <div className="wes-welcome">
-            <h3>Get to know Sam.</h3>
+            <WesMindOrb size="welcome" />
+            <span className="wes-welcome-kicker">YOUR AI COMPANION</span>
+            <h3>Curious about <em>my work?</em></h3>
             <p>Ask about his engineering experience, projects, skills or certifications.</p>
             <div className="wes-prompts" role="group" aria-label="Suggested questions">
-              {prompts.map((prompt) => (
-                <button type="button" key={prompt} disabled={typing} onClick={() => send(prompt)}>
-                  <span>{prompt}</span>
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </button>
+              {prompts.map(({ label, question, Icon }) => (
+                <Button variant="outline" type="button" key={question} disabled={typing} onClick={() => send(question)} aria-label={question}>
+                  <Icon size={19} aria-hidden="true" />
+                  <span>{label}</span>
+                  <ArrowUpRight className="wes-prompt-arrow" size={15} aria-hidden="true" />
+                </Button>
               ))}
             </div>
           </div>
@@ -146,21 +150,23 @@ export default function WesMind({ open = true, onClose = () => {} }) {
 
         <div className="wes-transcript" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions">
           {messages.map((entry, index) => (
-            <div key={index} className={`wes-message ${entry.sender}`}>
+            <motion.div key={index} className={`wes-message ${entry.sender}`}
+              initial={reduceMotion ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.22 }}>
               <span className="wes-message-author">{entry.sender === "user" ? "You" : "WesMind"}</span>
               <p>{entry.text}</p>
-            </div>
+            </motion.div>
           ))}
         </div>
 
-        {typing && <p className="wes-thinking" role="status">Waiting for WesMind’s response…</p>}
+        {typing && <div className="wes-thinking" role="status"><span className="wes-thinking-dots" aria-hidden="true"><i /><i /><i /></span> Waiting for WesMind’s response…</div>}
         {error && (
           <div className="wes-error">
             <p role="alert">{error.text}</p>
             {apiUrl?.trim() && (
-              <button type="button" className="wes-retry" disabled={typing} onClick={() => void requestAnswer(error.question)}>
+              <Button variant="ghost" type="button" className="wes-retry" disabled={typing} onClick={() => void requestAnswer(error.question)}>
                 <RotateCcw size={15} aria-hidden="true" /> Retry
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -170,7 +176,7 @@ export default function WesMind({ open = true, onClose = () => {} }) {
         event.preventDefault();
         send(message);
       }}>
-        <input
+        <Input
           type="text"
           value={message}
           onChange={(event) => setMessage(event.target.value)}
@@ -178,9 +184,9 @@ export default function WesMind({ open = true, onClose = () => {} }) {
           aria-label="Your question for WesMind"
           required
         />
-        <button type="submit" disabled={typing || !message.trim()} aria-label="Send question">
+        <Button size="icon-lg" type="submit" disabled={typing || !message.trim()} aria-label="Send question">
           <ArrowUp size={20} aria-hidden="true" />
-        </button>
+        </Button>
       </form>
       <footer>AI-powered portfolio assistant</footer>
     </dialog>
