@@ -90,3 +90,41 @@
 @media (max-width: 760px) {
   .education-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
+
+/* Editorial polish, preserving the existing two-column academic record. */
+#education .education-intro .eyebrow { color: var(--gold-ink); }
+#education .education-intro h2 { font-weight: 400; }
+#education .education-intro h2 em { color: var(--gold-ink); font-weight: 400; }
+#education .education-entry {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) 20px;
+  align-items: center; gap: 12px; width: 100%; height: auto;
+  padding: 17px 14px; border-radius: 0; white-space: normal;
+  transition: background-color .25s ease, border-color .25s ease;
+}
+#education .education-entry:active { transform: none; translate: none; }
+#education .education-entry:hover, #education .education-entry.active {
+  background: color-mix(in srgb, var(--gold) 7%, transparent);
+}
+#education .education-entry.active { border-inline-start-color: var(--gold-ink); }
+.education-entry-index { font: 500 10px/1.5 var(--font-code); color: var(--gold-ink); }
+.education-entry-copy { display: grid; gap: 5px; min-width: 0; }
+#education .education-period { font-family: var(--font-code); font-size: 11px; }
+#education .education-entry strong { font: 500 clamp(16px, 1.65vw, 20px)/1.35 var(--font-display); }
+#education .education-entry.active strong { color: var(--gold-ink); }
+.education-entry-arrow { color: var(--muted); transition: transform .25s ease, color .25s ease; }
+.education-entry.active .education-entry-arrow { color: var(--gold-ink); }
+#education .academic-record { border-radius: 10px; background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 5%, var(--surface2)), var(--surface2) 65%); }
+.academic-record-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+#education .academic-period { margin: 0; color: var(--gold-ink); font: 500 12px/1.5 var(--font-code); letter-spacing: .04em; }
+.academic-record-icon { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; color: var(--gold-ink); }
+#education .academic-record h3 { font-family: var(--font-display); font-weight: 400; }
+#education .academic-score { font: 400 34px/1.2 var(--font-display); color: var(--gold-ink); }
+#education .academic-score-track { height: 3px; max-width: 180px; margin-top: 10px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.academic-score-track > span { display: block; height: 100%; border-radius: inherit; background: var(--gold-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .education-entry:hover .education-entry-arrow { color: var(--gold-ink); transform: translate(2px,-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .education-entry, .education-entry-arrow { transition: none; }
+  .education-entry:hover .education-entry-arrow { transform: none; }
+}
