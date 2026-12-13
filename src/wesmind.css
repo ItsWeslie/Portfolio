@@ -257,10 +257,7 @@
 #wesmind .wes-showcase-copy h2 { font: 400 clamp(48px, 7vw, 94px)/1.06 var(--font-display); letter-spacing: -.055em; }
 .wes-showcase-copy h2 em { color: var(--gold-ink); font-weight: 400; }
 .wes-showcase-copy .section-copy { max-width: 440px; }
-#wesmind .wes-showcase-cta { position: relative; isolation: isolate; overflow: hidden; min-height: 46px; padding-inline: 20px; background: var(--gold-ink); border-color: var(--gold-ink); color: var(--bg); }
-.wes-showcase-cta::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(110deg,transparent 20%,#fff3 48%,transparent 75%); transform: translateX(-100%); pointer-events: none; }
-.wes-showcase-cta:hover::after { animation: wes-cta-shimmer .9s ease-out; }
-@keyframes wes-cta-shimmer { to { transform: translateX(100%); } }
+#wesmind .wes-showcase-cta { min-height: 46px; padding-inline: 20px; gap: 8px; width: fit-content; max-width: 100%; font-size: var(--text-control); font-weight: 600; color: var(--bg); }
 .wes-showcase-orb { min-width: 0; min-height: 300px; padding: 15px; display: grid; place-items: center; gap: 12px; background: radial-gradient(ellipse at center, color-mix(in srgb,var(--gold) 10%,transparent),transparent 65%); }
 .wes-showcase-orb .wes-orb { --orb-size: min(100%, 330px); }
 .wes-showcase-caption, .wes-feature-number, .wes-example-heading, .wes-example-answer > span, .wes-welcome-kicker { font: 500 10px/1.5 var(--font-code); letter-spacing: .1em; color: var(--gold-ink); }
@@ -271,8 +268,7 @@
 .wes-feature-number { display: flex; align-items: center; gap: 8px; }
 .wes-showcase-feature h3 { font: 400 clamp(18px,2vw,24px)/1.3 var(--font-display); margin: 10px 0 5px; }
 .wes-showcase-feature p { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.6; }
-.wes-showcase-example { margin-top: 24px; padding: clamp(16px,3vw,26px); border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(135deg,color-mix(in srgb,var(--gold) 5%,var(--surface2)),var(--surface2)); transition: border-color .3s ease; }
-.wes-showcase-example:hover { border-color: var(--gold-ink); }
+.wes-showcase-example { position: relative; overflow: hidden; margin-top: 24px; padding: clamp(16px,3vw,26px); border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(135deg,color-mix(in srgb,var(--gold) 5%,var(--surface2)),var(--surface2)); transition: border-color .3s ease; }
 .wes-example-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .wes-example-question { width: fit-content; max-width: 90%; margin: 20px 0 16px auto; padding: 11px 15px; border: 1px solid var(--line); border-radius: 10px 10px 3px 10px; background: color-mix(in srgb,var(--accent) 8%,var(--bg)); font-size: 14px; }
 .wes-example-answer { max-width: 680px; padding-left: 13px; border-left: 2px solid var(--gold-ink); }
@@ -316,6 +312,7 @@
 @media(max-width: 760px) {
   .wes-showcase-grid { grid-template-columns: minmax(0,1fr); gap: 8px; text-align: center; }
   .wes-showcase-copy .section-copy { margin-inline: auto; }
+  #wesmind .wes-showcase-cta { margin-inline: auto; }
   .wes-showcase-orb { grid-row: 1; min-height: 0; }
   .wes-showcase-orb .wes-orb { --orb-size: min(100%, 230px); }
   .wes-showcase-features { margin-top: 20px; }
@@ -329,7 +326,7 @@
   .wes-float .wes-orb { --orb-size: 37px; }
 }
 @media(prefers-reduced-motion: reduce) {
-  .wes-orb *, .wes-thinking-dots i, .wes-showcase-cta::after { animation: none!important; transition: none!important; }
+  .wes-orb *, .wes-thinking-dots i { animation: none!important; transition: none!important; }
   .wes-float, .wes-showcase-example { transition: none; }
   .wes-float:hover { transform: none; }
 }
