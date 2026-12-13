@@ -84,14 +84,19 @@ try {
   assert.equal(await page.getByRole("heading", { name: "Beyond the code.", level: 1 }).count(), 1);
   assert.equal(await page.locator("#home a[href='#projects']").count(),1);
   assert.equal(await page.locator("#home a[download]").count(),1);
+  await page.locator(".hero-portrait[data-scene-ready=true]").waitFor({timeout:25000});
   await page.locator(".hero-portrait-wave canvas").waitFor({state:"visible",timeout:25000});
   await page.waitForTimeout(1800);
   await page.locator(".hero-motion-toggle").click();
   await page.waitForTimeout(500);
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  await page.waitForTimeout(350);
   await page.screenshot({path:"wave-screenshots/hero-light.png"});
   await page.getByRole("button",{name:"Switch to dark theme"}).click();
   await page.waitForTimeout(600);
   assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  await page.waitForTimeout(350);
   await page.screenshot({path:"wave-screenshots/hero-dark.png"});
   await page.locator("#home").getByRole("button",{name:"Ask WesMind"}).click();
   await page.locator("#wesmind-dialog[open]").waitFor();
@@ -100,6 +105,8 @@ try {
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  await page.waitForTimeout(350);
   await page.screenshot({path:"wave-screenshots/hero-mobile.png"});
   assert.deepEqual(errors,[]);
   console.log("PASS: portrait asset, hero actions, theme switching, motion control and mobile layout.");

@@ -16,13 +16,11 @@ export default function HeroSection() {
       </div>
 
       <div className="hero-composition">
-        <h1 id="hero-title" className="hero-editorial-title">
-          <span className="hero-title-first">Beyond</span>{" "}
-          <em className="hero-title-second">the code.</em>
-        </h1>
-
         <div className="hero-intro">
-          <p className="hero-identity">Sam Weslie<br />{" "}Prabhakaran</p>
+          <h1 id="hero-title" className="hero-editorial-title">
+            <span>Beyond</span>{" "}<em>the code.</em>
+          </h1>
+          <p className="hero-identity">Sam Weslie Prabhakaran</p>
           <span className="hero-gold-rule" aria-hidden="true" />
           <p className="hero-lead">
             Software engineer working with Java, Spring Boot and React, with
