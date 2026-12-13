@@ -18,9 +18,9 @@
 }
 .sw-footer-wordmark text {
   fill: var(--brand-burgundy);
-  font-family: var(--font-body);
-  font-weight: 850;
-  letter-spacing: -9px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -.085em;
 }
 .sw-footer-wordmark .sw-footer-word-dot { fill: var(--gold-ink); }
 :root[data-theme="dark"] .sw-footer-wordmark svg { opacity: .14; }
