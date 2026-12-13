@@ -8,8 +8,7 @@ const emailKeys = [
 export function resolveReleaseConfig(env = {}, command = "build") {
   const production = command === "build" &&
     (env.VERCEL_ENV === "production" || env.REQUIRE_PRODUCTION_CONFIG === "true");
-  const showNotice = env.VITE_SHOW_DEVELOPMENT_NOTICE === "true" ||
-    (env.VITE_SHOW_DEVELOPMENT_NOTICE !== "false" && !production);
+  const showNotice = env.VITE_SHOW_DEVELOPMENT_NOTICE !== "false";
   if (production) {
     const missing = ["VITE_WESMIND_API_URL", ...emailKeys].filter(key => !env[key]?.trim());
     if (missing.length) throw new Error("Missing production configuration: " + missing.join(", "));
