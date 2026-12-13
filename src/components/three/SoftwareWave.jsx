@@ -12,8 +12,9 @@ function color(rgb, shade) {
 export default function SoftwareWave({ theme, playing, speed, mobile, reducedMotion, reason }) {
   const canvas = useRef(null);
   const settings = useRef(null);
+  const wake = useRef(null);
   const scene = useRef({ yaw: 0.39, pitch: 0.23, time: 0, x: 0, targetX: 0, strength: 0, active: false, drag: null });
-  useEffect(() => { settings.current = { theme, playing, speed, mobile, reducedMotion }; }, [theme, playing, speed, mobile, reducedMotion]);
+  useEffect(() => { settings.current = { theme, playing, speed, mobile, reducedMotion }; wake.current?.(); }, [theme, playing, speed, mobile, reducedMotion]);
   useEffect(() => {
     const element = canvas.current;
     const ctx = element.getContext("2d");
@@ -23,15 +24,30 @@ export default function SoftwareWave({ theme, playing, speed, mobile, reducedMot
     let visible = true;
     let dirty = true;
     let lastSettings;
-    const observer = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; dirty = true; }) : null;
+    const schedule = () => {
+      if (visible && !document.hidden && !frame) frame = requestAnimationFrame(draw);
+    };
+    const suspend = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      previous = 0;
+    };
+    const redraw = () => { dirty = true; schedule(); };
+    wake.current = redraw;
+    const observer = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) redraw(); else suspend();
+    }) : null;
     observer?.observe(element);
-    const redraw = () => { dirty = true; };
-    const resize = new ResizeObserver(redraw);
-    resize.observe(element);
+    const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(redraw) : null;
+    resize?.observe(element);
+    const onVisibility = () => { if (document.hidden) suspend(); else redraw(); };
+    document.addEventListener("visibilitychange", onVisibility);
     function draw(now) {
+      frame = 0;
       const config = settings.current;
       const s = scene.current;
-      const dt = Math.min((now - previous) / 1000 || 0, 0.05);
+      const dt = previous ? Math.min((now - previous) / 1000, 0.05) : 0;
       previous = now;
       if (config && visible && !document.hidden) {
         const running = config.playing && !config.reducedMotion;
@@ -90,15 +106,16 @@ export default function SoftwareWave({ theme, playing, speed, mobile, reducedMot
           dirty=false;lastSettings=config;
         }
       }
-      frame=requestAnimationFrame(draw);
+      if (config?.playing && !config.reducedMotion) schedule();
+      if (!frame) previous = 0;
     }
-    const down = e => { const s=scene.current;s.drag={x:e.clientX,y:e.clientY};element.setPointerCapture(e.pointerId); };
-    const move = e => { const s=scene.current;const rect=element.getBoundingClientRect();s.targetX=2*(e.clientX-rect.left)/rect.width-1;s.active=true;if(s.drag){s.yaw=Math.max(-1.25,Math.min(1.25,s.yaw+(e.clientX-s.drag.x)*.007));s.pitch=Math.max(-.3,Math.min(.9,s.pitch+(e.clientY-s.drag.y)*.007));s.drag={x:e.clientX,y:e.clientY};dirty=true;} };
-    const up = () => { scene.current.drag=null;dirty=true; };
+    const down = e => { const s=scene.current;s.drag={x:e.clientX,y:e.clientY};element.setPointerCapture(e.pointerId);redraw(); };
+    const move = e => { const s=scene.current;const rect=element.getBoundingClientRect();s.targetX=2*(e.clientX-rect.left)/rect.width-1;s.active=true;if(s.drag){s.yaw=Math.max(-1.25,Math.min(1.25,s.yaw+(e.clientX-s.drag.x)*.007));s.pitch=Math.max(-.3,Math.min(.9,s.pitch+(e.clientY-s.drag.y)*.007));s.drag={x:e.clientX,y:e.clientY};redraw();} };
+    const up = () => { scene.current.drag=null;redraw(); };
     const leave = () => { scene.current.active=false; };
     element.addEventListener("pointerdown",down);element.addEventListener("pointermove",move);element.addEventListener("pointerup",up);element.addEventListener("pointercancel",up);element.addEventListener("pointerleave",leave);
-    frame=requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(frame); observer?.disconnect();resize.disconnect();element.removeEventListener("pointerdown",down);element.removeEventListener("pointermove",move);element.removeEventListener("pointerup",up);element.removeEventListener("pointercancel",up);element.removeEventListener("pointerleave",leave); };
+    schedule();
+    return () => { wake.current = null; suspend(); observer?.disconnect();resize?.disconnect();document.removeEventListener("visibilitychange", onVisibility);element.removeEventListener("pointerdown",down);element.removeEventListener("pointermove",move);element.removeEventListener("pointerup",up);element.removeEventListener("pointercancel",up);element.removeEventListener("pointerleave",leave); };
   }, []);
   return <div className="software-wave"><canvas ref={canvas} aria-label="Interactive software-rendered three-dimensional wave" /><span className="software-wave-note">{reason || "Software 3D renderer"}</span></div>;
 }
