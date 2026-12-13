@@ -1,13 +1,13 @@
 /* The Digital Collection — shadcn controls, custom perspective deck. */
 .digital-collection { width: 100%; min-width: 0; }
-.digital-collection .project-intro { text-align: center; margin-bottom: 34px; }
+.digital-collection .project-intro { text-align: center; margin-bottom: var(--section-content-gap); }
 .digital-collection .project-intro .eyebrow { color: var(--gold-ink); }
 #projects .digital-collection .project-intro h2 {
-  font: 400 clamp(40px, 6vw, 80px)/1.06 var(--font-display);
-  letter-spacing: -.055em; color: var(--text);
+  font: 400 var(--text-feature-heading)/var(--leading-feature) var(--font-display);
+  letter-spacing: var(--tracking-feature); color: var(--text);
 }
 .digital-collection .project-intro h2 em { color: var(--gold-ink); font-weight: 400; }
-.digital-collection .project-intro .section-copy { margin: 14px auto 0; }
+.digital-collection .project-intro .section-copy { margin: var(--intro-copy-gap) auto 0; }
 .project-controls {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
   gap: 14px; padding: 15px 0; border-block: 1px solid var(--line);
@@ -19,13 +19,13 @@
   background: transparent;
 }
 .digital-collection .repo-search input {
-  height: 44px; padding: 0; border: 0; box-shadow: none; background: transparent; color: var(--text);
+  height: var(--height-action); padding: 0; border: 0; box-shadow: none; background: transparent; color: var(--text);
   font-size: var(--text-control);
 }
 .digital-collection .repo-search input:focus-visible { outline: none; box-shadow: none; }
 .repo-filters { display: flex; gap: 6px; flex-wrap: wrap; }
 .digital-collection .repo-filters button {
-  height: 40px; border-color: var(--line); color: var(--muted); background: transparent; cursor: pointer;
+  height: var(--height-filter); border-color: var(--line); color: var(--muted); background: transparent; cursor: pointer;
 }
 .digital-collection .repo-filters button:hover, .digital-collection .repo-filters button.active {
   color: var(--gold-ink); border-color: var(--gold-ink);
