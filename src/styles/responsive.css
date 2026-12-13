@@ -2,7 +2,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 .sw-shell { width: 100%; max-width: 100%; overflow-x: clip; }
 
 @media (max-width: 900px) {
-  .sw-block, .contact-section { --section-space: 80px; }
+  .sw-block, .contact-section { --section-space: 64px; }
   .cert-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 620px) {
@@ -12,7 +12,7 @@ html, body { max-width: 100%; overflow-x: clip; }
   .timeline:before { left: 8px; }
   .timeline-item { grid-template-columns: 1fr; padding-left: 34px; gap: 7px; }
   .timeline-dot { left: 3px; }
-  .sw-block, .contact-section { --section-space: 72px; }
+  .sw-block, .contact-section { --section-space: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
@@ -21,7 +21,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 /* Narrow phones: keep readable content within the same editorial gutters. */
 @media (max-width: 360px) {
   .sw-section:not(.editorial-hero) { width: calc(100% - 24px); }
-  .sw-block, .contact-section { --section-space: 60px; }
+  .sw-block, .contact-section { --section-space: 48px; }
   .sw-shell {
     --text-section-heading: clamp(30px, 9vw, 34px);
     --text-feature-heading: clamp(34px, 10vw, 40px);

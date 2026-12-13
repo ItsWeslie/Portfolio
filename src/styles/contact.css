@@ -32,7 +32,7 @@
 .contact-form textarea { resize: vertical; }
 .contact-form .sw-btn { width: 100%; min-height: 44px; }
 @media (max-width: 900px) { .contact-section { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
-@media (max-width: 620px) { .contact-section { --section-space: 72px; } .form-row { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) { .contact-section { --section-space: 56px; } .form-row { grid-template-columns: minmax(0, 1fr); } }
 
 /* Digital correspondence: a stationery-inspired finish to the editorial portfolio. */
 #contact { align-items: center; }
