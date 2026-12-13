@@ -4,10 +4,12 @@ import { OrbitControls } from "@react-three/drei";
 import { getSceneQuality, supportsWebGL2 } from "./sceneConfig";
 import SceneErrorBoundary from "./SceneErrorBoundary";
 import SoftwareWave from "./SoftwareWave";
+import SceneFallback from "./SceneFallback";
+import "./scene.css";
 import SceneLighting from "./SceneLighting";
 import ParametricWave from "./ParametricWave";
 
-function SceneCamera({ onLost, reducedMotion }) {
+function SceneCamera({ onLost, reducedMotion, decorative }) {
   const { gl, camera, size } = useThree();
   useEffect(() => {
     // Fit the complete sculpture at narrow aspect ratios; orbit keeps the same target.
@@ -22,12 +24,13 @@ function SceneCamera({ onLost, reducedMotion }) {
     canvas.addEventListener("webglcontextlost", lost);
     return () => canvas.removeEventListener("webglcontextlost", lost);
   }, [gl, onLost]);
+  if (decorative) return null;
   return <OrbitControls makeDefault enablePan={false} enableZoom={false} enableDamping={!reducedMotion}
     minPolarAngle={Math.PI / 5} maxPolarAngle={Math.PI / 1.9}
     minAzimuthAngle={-Math.PI / 2.5} maxAzimuthAngle={Math.PI / 2.5} />;
 }
 
-export default function SceneCanvas({ theme, playing, speed, reducedMotion, mobile, renderer = "auto" }) {
+export default function SceneCanvas({ theme, playing, speed, reducedMotion, mobile, renderer = "auto", decorative = false }) {
   const [supported] = useState(() => renderer !== "software" && supportsWebGL2());
   const [lost, setLost] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -47,7 +50,7 @@ export default function SceneCanvas({ theme, playing, speed, reducedMotion, mobi
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
   const active = playing && quality.animate && visible && pageVisible;
-  const software = (reason) => <SoftwareWave theme={theme} playing={playing} speed={speed} mobile={mobile} reducedMotion={reducedMotion} reason={reason} />;
+  const software = (reason) => decorative ? <SceneFallback decorative /> : <SoftwareWave theme={theme} playing={playing} speed={speed} mobile={mobile} reducedMotion={reducedMotion} reason={reason} />;
   const move = (event) => {
     if (event.pointerType !== "mouse") return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -55,7 +58,7 @@ export default function SceneCanvas({ theme, playing, speed, reducedMotion, mobi
   };
   return (
     <div className="wave-scene" ref={wrapper} onPointerMove={move} onPointerLeave={() => { pointer.current.active = false; }}>
-      {renderer !== "software" && supported && !lost ? (
+      {decorative && reducedMotion ? <SceneFallback decorative /> : renderer !== "software" && supported && !lost ? (
         <SceneErrorBoundary fallback={software("WebGL initialization failed · Software 3D renderer")}>
           <Canvas dpr={quality.dpr} frameloop={active ? "always" : "demand"}
             camera={{ position: [4.3, 3, 9.7], fov: 42, near: 0.1, far: 100 }}
@@ -64,7 +67,7 @@ export default function SceneCanvas({ theme, playing, speed, reducedMotion, mobi
             <Suspense fallback={null}>
               <SceneLighting theme={theme} />
               <ParametricWave segments={quality.segments} playing={active} speed={speed} pointer={pointer} reducedMotion={reducedMotion} />
-              <SceneCamera onLost={() => setLost(true)} reducedMotion={reducedMotion} />
+              <SceneCamera onLost={() => setLost(true)} reducedMotion={reducedMotion} decorative={decorative} />
             </Suspense>
           </Canvas>
         </SceneErrorBoundary>
