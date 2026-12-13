@@ -344,3 +344,44 @@
 .editorial-menu-bottom button .wes-orb-sphere {
   box-shadow: 0 0 5px #b89b5e38;
 }
+
+
+/* Phase 10.1: the dialog stays in the top layer for its entire exit. */
+.wes-panel[open][data-state="open"] { animation: wes-panel-arrive .32s var(--ease-editorial) both; transform-origin: right center; }
+.wes-panel[open][data-state="open"][data-origin="launcher"] { transform-origin: right bottom; }
+.wes-panel[open][data-state="open"][data-origin="navigation"] { transform-origin: right top; }
+.wes-panel[open][data-state="closing"] { animation: wes-panel-depart .22s ease-in both; pointer-events: none; }
+.wes-panel[open][data-state="open"]::backdrop { animation: wes-backdrop-in .28s ease-out both; }
+.wes-panel[open][data-state="closing"]::backdrop { animation: wes-backdrop-out .22s ease-in both; }
+.wes-panel[open][data-state="open"] .wes-brand .wes-orb { animation: wes-orb-arrive .45s var(--ease-editorial) both; }
+@keyframes wes-panel-arrive {
+  from { opacity: 0; transform: translateX(22px) scale(.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes wes-panel-depart {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to { opacity: 0; transform: translateX(22px) scale(.96); }
+}
+@keyframes wes-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wes-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes wes-orb-arrive { from { opacity: 0; transform: scale(.55) rotate(-25deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+.wes-orb-reply-pulse {
+  position: absolute; inset: 8%; border: 2px solid var(--gold-ink); border-radius: 50%;
+  pointer-events: none; animation: wes-reply-pulse .85s ease-out both;
+}
+@keyframes wes-reply-pulse {
+  0% { opacity: .85; transform: scale(.7); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+.wes-orb.is-error .wes-orb-sphere {
+  border-color: #b56b79; box-shadow: 0 0 10px #a052665c;
+  animation: wes-orb-error .6s ease-out both;
+}
+.wes-orb.is-error .wes-orb-outer { border-color: var(--accent); animation-play-state: paused; }
+@keyframes wes-orb-error { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .wes-panel[open][data-state] { animation: none; }
+  .wes-panel[open][data-state]::backdrop { animation: none; }
+  .wes-panel[open][data-state] .wes-brand .wes-orb { animation: none; }
+  .wes-orb-reply-pulse { display: none; }
+}
