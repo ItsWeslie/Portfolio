@@ -7,6 +7,7 @@ import ProjectsSection from "../features/projects/ProjectsSection";
 import TechStackSection from "../features/stack/TechStackSection";
 import EducationSection from "../features/education/EducationSection";
 import CertificationsSection from "../features/certifications/CertificationsSection";
+import WesMindShowcase from "../features/wesmind/WesMindShowcase";
 import ContactSection from "../features/contact/ContactSection";
 import Footer from "../features/footer/Footer";
 
@@ -21,6 +22,7 @@ export default function SoftwarePortfolio() {
         <TechStackSection />
         <EducationSection />
         <CertificationsSection />
+        <WesMindShowcase />
         <ContactSection />
       </main>
       <Footer />
