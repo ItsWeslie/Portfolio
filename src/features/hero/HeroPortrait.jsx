@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import portrait from "../../assets/profile.jpg";
+import portrait from "../../assets/profile_2.png";
 
 // Remove only near-white pixels connected to the outer edge. This preserves
 // the white shirt and facial highlights, unlike a global brightness key.
