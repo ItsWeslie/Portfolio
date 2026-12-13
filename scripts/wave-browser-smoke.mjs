@@ -172,6 +172,36 @@ try {
   await editorialNav.getByRole("link", { name: "Sam Weslie Prabhakaran — Home" }).click();
   await page.waitForFunction(() => window.scrollY <= 2 && !document.querySelector(".editorial-nav")?.classList.contains("is-scrolled"));
 
+  // Validate the new letter layout before the separate WesMind animation checks.
+  const contact = page.locator("#contact");
+  const letter = contact.locator("form.contact-letter");
+  await letter.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  assert.equal(await letter.locator('input[data-slot="input"]').count(), 2);
+  assert.equal(await letter.locator('textarea[data-slot="textarea"]').count(), 1);
+  assert.equal(await letter.locator(".contact-wax-seal").count(), 1);
+  assert.equal(await letter.evaluate(el => el.checkValidity()), false);
+  await letter.getByLabel("From", {exact:true}).fill("Preview visitor");
+  await letter.getByLabel("Email address").fill("preview@example.com");
+  await letter.getByLabel("Your letter").fill("Design validation only. No email will be submitted.");
+  assert.equal(await letter.evaluate(el => el.checkValidity()), true);
+  assert.equal(await letter.getByLabel("Your letter").evaluate(el => getComputedStyle(el).resize), "none");
+  await page.screenshot({path:"wave-screenshots/contact-letter-dark.png"});
+  await letter.getByLabel("From",{exact:true}).fill("");
+  await letter.getByLabel("Email address").fill("");
+  await letter.getByLabel("Your letter").fill("");
+  await page.setViewportSize({width:390,height:844});
+  await letter.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  const letterBounds = await letter.boundingBox();
+  assert.ok(letterBounds.x >= 0 && letterBounds.x + letterBounds.width <= 390.5, "Digital letter fits the mobile viewport");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await page.screenshot({path:"wave-screenshots/contact-letter-mobile.png"});
+  await page.setViewportSize({width:1440,height:900});
+  await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
+  await page.waitForTimeout(350);
+  console.log("PASS: digital letter fields, validation, wax seal and responsive layout (no email sent).");
+
   await page.locator("#home").getByRole("button",{name:"Meet WesMind"}).click();
   await page.locator("#wesmind-dialog[open]").waitFor();
   await page.keyboard.press("Escape");
