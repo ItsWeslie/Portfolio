@@ -1,12 +1,15 @@
 import { useRef } from "react";
+import useAnimationVisibility from "../../hooks/useAnimationVisibility";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Code2, FolderCode, MessageCircle } from "lucide-react";
 import { ShimmerButton } from "../../components/magicui/shimmer-button";
 import { BorderBeam } from "../../components/magicui/border-beam";
 
 export function WesMindOrb({ size = "large", thinking = false, error = false, pulse = 0 }) {
+  const orb = useRef(null);
+  const active = useAnimationVisibility(orb);
   return (
-    <span className={`wes-orb wes-orb--${size}${thinking ? " is-thinking" : ""}${error ? " is-error" : ""}`} aria-hidden="true">
+    <span ref={orb} data-motion-active={active} className={`wes-orb wes-orb--${size}${thinking ? " is-thinking" : ""}${error ? " is-error" : ""}`} aria-hidden="true">
       {pulse > 0 && <span key={pulse} className="wes-orb-reply-pulse" />}
       <span className="wes-orb-scene">
         <span className="wes-orb-outer"><span className="wes-orb-satellite" /></span>
@@ -27,6 +30,8 @@ const highlights = [
 export default function WesMindShowcase() {
   const reduceMotion = useReducedMotion();
   const stage = useRef(null);
+  const copy = useRef(null);
+  const copyActive = useAnimationVisibility(copy);
   function move(event) {
     if (reduceMotion || event.pointerType !== "mouse") return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -43,7 +48,7 @@ export default function WesMindShowcase() {
         initial={reduceMotion ? false : { opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: reduceMotion ? 0 : 0.55 }}>
-        <div className="wes-showcase-copy">
+        <div className="wes-showcase-copy" ref={copy} data-motion-active={copyActive}>
           <p className="eyebrow">06 / BEYOND THE PORTFOLIO</p>
           <h2 id="wes-showcase-title">Meet <em>WesMind.</em></h2>
           <p className="section-copy">My AI-powered portfolio companion. Discover my work, explore my skills and get to know my journey through conversation.</p>
