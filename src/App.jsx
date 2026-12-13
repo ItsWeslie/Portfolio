@@ -8,7 +8,6 @@ import { Toaster } from "sonner";
 import WelcomeTextReveal from "./components/WelcomeTextReveal";
 import ShapeMorphReveal from "./components/ShapeMorphReveal";
 import SoftwarePortfolio from "./pages/SoftwarePortfolio";
-import AboutAvatar from "./components/AboutAvatar";
 import ProjectExplorerMount from "./components/ProjectExplorerMount";
 import WesMind, { WesMindMark } from "./components/WesMind";
 import DevelopmentTicker from "./components/DevelopmentTicker";
@@ -95,7 +94,6 @@ function App() {
       <Toaster position="bottom-right" richColors />
       <DevelopmentTicker />
       <SoftwarePortfolio />
-      <AboutAvatar />
       <ProjectExplorerMount />
       {!wesMindOpen && (
         <button
