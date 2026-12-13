@@ -1,17 +1,96 @@
-.stack-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:36px}
-.stack-item{min-height:112px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--surface2) 52%,transparent);padding:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;position:relative;overflow:hidden}
-.stack-item:after{content:"";position:absolute;width:70px;height:70px;border-radius:50%;right:-30px;bottom:-35px;background:color-mix(in srgb,var(--accent) 8%,transparent);filter:blur(4px);transition:.35s}
-.stack-item:hover:after{transform:scale(1.6);background:color-mix(in srgb,var(--accent) 15%,transparent)}
-.tech-logo{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--surface2) 72%,transparent);border:1px solid var(--line);box-shadow:0 8px 22px rgba(0,0,0,.08);position:relative;z-index:1}
-.tech-logo svg{width:25px;height:25px}
-.stack-item b{font-size:13px;position:relative;z-index:1}
-.tech-js{color:#f7df1e}
-.tech-react{color:#61dafb}
-.tech-java{color:#e76f00}
-.tech-spring{color:#6db33f}
-.tech-mysql{color:#4479a1}
-.tech-tailwind{color:#06b6d4}
-.tech-html{color:#e34f26}
-.tech-css{color:#1572b6}
-.tech-git{color:#f05032}
-.tech-github{color:var(--text)}
+/* Technology groups read as one editorial list, not ten competing cards. */
+.stack-groups {
+  margin-top: 36px;
+  border-top: 1px solid var(--line);
+}
+
+.stack-group {
+  display: grid;
+  grid-template-columns: minmax(140px, .27fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: clamp(16px, 3vw, 40px);
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.stack-group h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.stack-technologies {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px clamp(20px, 3vw, 36px);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stack-technology {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.stack-technology > span:last-child { overflow-wrap: anywhere; }
+
+.stack-technology .tech-logo {
+  display: inline-grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  flex: none;
+}
+
+.stack-technology .tech-logo svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+/* Preserve recognizable brand colors. Text labels remain theme-colored. */
+.tech-js { color: #f7df1e; }
+.tech-react { color: #61dafb; }
+.tech-java { color: #e76f00; }
+.tech-spring { color: #6db33f; }
+.tech-mysql { color: #4479a1; }
+.tech-tailwind { color: #06b6d4; }
+.tech-html { color: #e34f26; }
+.tech-css { color: #1572b6; }
+.tech-git { color: #f05032; }
+.tech-github { color: var(--text); }
+
+/* Bright logo colors need a darker treatment on light backgrounds. */
+:root:not([data-theme="dark"]) .stack-technology .tech-js { color: #927600; }
+:root:not([data-theme="dark"]) .stack-technology .tech-react { color: #087e9c; }
+:root:not([data-theme="dark"]) .stack-technology .tech-spring { color: #448023; }
+:root:not([data-theme="dark"]) .stack-technology .tech-tailwind { color: #087d91; }
+
+@media (max-width: 760px) {
+  .stack-group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 20px 0;
+  }
+
+  .stack-technologies { gap: 16px 24px; }
+}
+
+@media (max-width: 420px) {
+  .stack-groups { margin-top: 28px; }
+  .stack-technologies { gap: 14px 20px; }
+  .stack-technology { font-size: 13px; gap: 8px; }
+  .stack-technology .tech-logo { width: 24px; height: 24px; }
+  .stack-technology .tech-logo svg { width: 22px; height: 22px; }
+}
