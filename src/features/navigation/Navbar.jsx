@@ -1,7 +1,8 @@
 import { getActiveSection } from "./activeSection";
-import { Moon, Sun, Sparkles, Menu, X, Download, ArrowUpRight } from "lucide-react";
+import { Moon, Sun, Menu, X, Download, ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import useTheme from "../../hooks/useTheme";
+import { WesMindOrb } from "../wesmind/WesMindShowcase";
 
 const navigationItems = ["Home", "About", "Projects", "Stack", "Education", "Certifications", "Contact"];
 const resumeUrl = import.meta.env.BASE_URL + "Sam_Resume.pdf";
@@ -83,7 +84,7 @@ export default function Navbar() {
         <div className="sw-nav-actions">
           <button type="button" className="wes-nav-button" onClick={openWesMind}
             aria-label="Open WesMind" aria-haspopup="dialog" aria-controls="wesmind-dialog">
-            <span className="wes-nav-mark" aria-hidden="true"><b>W</b><Sparkles /></span>
+            <WesMindOrb size="small" />
             <span>WesMind</span>
           </button>
           <button type="button" className="theme-toggle" aria-label={themeLabel} onClick={toggleTheme}>{themeIcon}</button>
@@ -120,7 +121,7 @@ export default function Navbar() {
           </nav>
           <div className="editorial-menu-bottom">
             <a href={resumeUrl} download onClick={closeMenu}><Download size={16} aria-hidden="true"/> Download resume</a>
-            <button type="button" onClick={openWesMind} aria-haspopup="dialog" aria-controls="wesmind-dialog"><Sparkles size={16} aria-hidden="true"/> Meet WesMind</button>
+            <button type="button" onClick={openWesMind} aria-haspopup="dialog" aria-controls="wesmind-dialog"><WesMindOrb size="small" /> Meet WesMind</button>
           </div>
           <p>Where words end, my code begins.</p>
         </div>
