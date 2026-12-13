@@ -31,6 +31,17 @@
   --text-label: 12px;
   --text-control: 13px;
   --text-body: 16px;
+  --text-section-heading: clamp(34px, 4vw, 54px);
+  --text-feature-heading: clamp(40px, 6vw, 82px);
+  --leading-heading: 1.12;
+  --leading-feature: 1.06;
+  --tracking-heading: -.04em;
+  --tracking-feature: -.055em;
+  --leading-body: 1.65;
+  --section-content-gap: 36px;
+  --intro-copy-gap: 16px;
+  --height-filter: 40px;
+  --height-action: 44px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
