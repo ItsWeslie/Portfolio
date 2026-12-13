@@ -359,6 +359,87 @@ try {
   await page.screenshot({path:"wave-screenshots/about-mobile-light.png"});
 
 
+  // Exercise actual layout bounds, not just the root overflow (which is clipped).
+  await page.emulateMedia({reducedMotion:"reduce"});
+  const viewports = [
+    [320,568], [360,640], [390,844], [620,800], [760,900],
+    [768,1024], [844,390], [1024,768], [1120,768], [1121,768],
+    [1280,720], [1440,900], [1920,1080],
+  ];
+  for (const [width,height] of viewports) {
+    await page.setViewportSize({width,height});
+    await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
+    await page.waitForTimeout(180);
+    const result = await page.evaluate(() => {
+      const selectors = [
+        ".editorial-nav", ".editorial-nav .sw-nav-actions",
+        ".editorial-quote", ".editorial-role", ".editorial-actions",
+        "#about .about-avatar-sticky", "#projects .deck-stage",
+        "#projects .deck-position.is-front", "#projects .repo-actions",
+        "#stack .stack-groups", "#education .education-layout",
+        "#certifications .cert-vault-layout", "#certifications .cert-preview",
+        "#wesmind .wes-showcase-grid", "#wesmind .wes-showcase-features",
+        "#contact .contact-letter-stage", ".sw-footer-wordmark",
+      ];
+      const outside = selectors.filter(selector => {
+        const el = document.querySelector(selector);
+        if (!el) return true;
+        const {left,right} = el.getBoundingClientRect();
+        return left < -2 || right > window.innerWidth + 2;
+      });
+      const bounds = el => el.getBoundingClientRect();
+      const actions = bounds(document.querySelector(".editorial-actions"));
+      const role = bounds(document.querySelector(".editorial-role"));
+      const quote = bounds(document.querySelector(".editorial-quote"));
+      const stacked = window.innerWidth <= 760;
+      const nav = document.querySelector(".sw-desktop-nav");
+      return {
+        outside,
+        stackedOverlap: stacked && actions.top < Math.max(role.bottom,quote.bottom) - 2,
+        desktopNav: getComputedStyle(nav).display !== "none",
+        scrollWidth: document.documentElement.scrollWidth,
+      };
+    });
+    assert.deepEqual(result.outside,[],`Responsive bounds at ${width}x${height}: ${result.outside.join(", ")}`);
+    assert.equal(result.stackedOverlap,false,`Hero controls overlap text at ${width}x${height}`);
+    assert.equal(result.desktopNav,width>1120);
+    assert.ok(result.scrollWidth<=width);
+    if ([320,768,1024,1280,1920].includes(width)) {
+      await page.screenshot({path:`wave-screenshots/responsive-hero-${width}.png`});
+    }
+  }
+
+  // All four existing project cards should retain their bottom link on a small phone.
+  await page.setViewportSize({width:320,height:568});
+  for (let i=0;i<4;i++) {
+    await deck.scrollIntoViewIfNeeded();
+    const front = collection.locator(".deck-position.is-front .deck-card");
+    const fits = await front.evaluate(card => {
+      const link = card.querySelector(".deck-card-link");
+      return link && link.getBoundingClientRect().bottom <= card.getBoundingClientRect().bottom + 2;
+    });
+    assert.ok(fits,"Front project card content should not be clipped at 320px");
+    await collection.getByRole("button",{name:"Next project",exact:true}).click();
+  }
+  await page.getByRole("button",{name:"Ask WesMind",exact:true}).click();
+  await wesDialog.waitFor({state:"visible"});
+  const compactDialog = await wesDialog.boundingBox();
+  assert.ok(compactDialog.x>=0 && compactDialog.x+compactDialog.width<=320 && compactDialog.y+compactDialog.height<=568);
+  const compactComposer = await wesDialog.locator(".wes-composer").boundingBox();
+  assert.ok(compactComposer.x>=0 && compactComposer.x+compactComposer.width<=320 && compactComposer.y+compactComposer.height<=568);
+  await page.screenshot({path:"wave-screenshots/wesmind-chat-320.png"});
+  await page.keyboard.press("Escape");
+  await page.locator("#wesmind-dialog[open]").waitFor({state:"hidden"});
+
+  // An open mobile navigation must close automatically when switching to desktop.
+  await menuToggle.click();
+  await menu.waitFor({state:"visible"});
+  await page.setViewportSize({width:1280,height:720});
+  await page.waitForFunction(() => !document.querySelector("#sw-mobile-menu").open);
+  assert.equal(await menuToggle.getAttribute("aria-expanded"),"false");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  console.log("PASS: 13 viewport sizes, narrow project cards, compact chat and navigation breakpoint.");
+  
   assert.deepEqual(errors,[]);
   console.log("PASS: portrait asset, hero actions, theme switching, centered portrait and mobile layout.");
 } finally {
