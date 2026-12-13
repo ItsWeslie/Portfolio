@@ -406,3 +406,21 @@
   .wes-panel footer { padding-block: 6px; }
   .wes-welcome .wes-orb { --orb-size: 70px; }
 }
+
+/* Suspend only continuous decoration; reply/error feedback remains event-driven. */
+.wes-orb[data-motion-active="false"] .wes-orb-outer,
+.wes-orb[data-motion-active="false"] .wes-orb-sphere {
+  animation-play-state: paused;
+}
+.wes-showcase-copy[data-motion-active="false"] [data-slot="shimmer-button"] :is(.animate-shimmer-slide, .animate-spin-around) {
+  animation-play-state: paused;
+}
+/* A native modal obscures the page: no need to animate its background launchers. */
+html:has(.wes-panel[open], .sw-mobile-menu[open], .cert-lightbox[open]) :is(.sw-shell, .wes-float) .wes-orb-outer,
+html:has(.wes-panel[open], .sw-mobile-menu[open], .cert-lightbox[open]) :is(.sw-shell, .wes-float) .wes-orb-sphere {
+  animation-play-state: paused;
+}
+/* Keep the mobile menu's own orb active while its curtain is open. */
+html:has(.sw-mobile-menu[open]) .sw-mobile-menu[open] .wes-orb[data-motion-active="true"] :is(.wes-orb-outer,.wes-orb-sphere) {
+  animation-play-state: running;
+}
