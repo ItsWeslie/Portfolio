@@ -1,6 +1,65 @@
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;background:var(--bg)}
-body{margin:0}
-.sw-shell{min-height:100vh;color:var(--text);background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:48px 48px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;transition:background .45s,color .45s}
-.sw-shell a{color:inherit;text-decoration:none}
-.glass{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%)}
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.sw-shell {
+  min-height: 100vh;
+  color: var(--text);
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  font-family: var(--font-body);
+}
+
+.sw-shell a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Keep the existing class contract, but reserve real glass for floating UI. */
+.glass {
+  background: var(--surface2);
+  border: 1px solid var(--line);
+}
+
+.sw-nav.glass {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(var(--floating-blur));
+  -webkit-backdrop-filter: blur(var(--floating-blur));
+}
+
+:is(.sw-shell, .wes-panel) :is(a, button, input, textarea, select):focus-visible,
+.wes-float:focus-visible,
+:is(.cert-lightbox, .cert-fullscreen):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:is(.repo-search, .cert-search, .wes-composer):focus-within {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Inputs inside clipped composite controls use the wrapper focus ring. */
+:is(.repo-search, .cert-search, .wes-composer) input:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

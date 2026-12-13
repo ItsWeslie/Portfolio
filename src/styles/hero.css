@@ -1,8 +1,8 @@
 .sw-hero{min-height:100vh;padding:145px 0 85px;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:70px}
-.eyebrow{font:700 10px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.24em;color:var(--accent);margin:0 0 16px}
+.eyebrow{font:650 var(--text-label)/1.4 var(--font-code);letter-spacing:.12em;color:var(--accent);margin:0 0 var(--space-4)}
 .hero-copy h1{font-size:clamp(44px,5.1vw,76px);line-height:.98;letter-spacing:-.055em;margin:0;max-width:720px}
 .hero-copy h1 span,.sw-block h2 span{color:var(--accent)}
-.hero-lead,.section-copy{font-size:16px;line-height:1.75;color:var(--muted);max-width:620px;margin:24px 0}
+.hero-lead,.section-copy{font-size:var(--text-body);line-height:1.65;color:var(--muted);max-width:620px;margin:var(--space-6) 0}
 
 .hero-actions{display:flex;gap:12px;flex-wrap:wrap}
 
