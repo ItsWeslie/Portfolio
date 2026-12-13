@@ -1,97 +1,91 @@
-import { Download, Terminal } from "lucide-react";
-import { motion } from "framer-motion";
-import { reveal } from "../shared/reveal";
+import { ArrowRight, ArrowUpRight, Code2, Download, Terminal } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+
+const integrationExample = [
+  'const r = await fetch(wesmind_url, {',
+  '  method: "POST",',
+  '  headers: {',
+  '    "Content-Type": "application/json",',
+  '  },',
+  '  body: JSON.stringify({ message: q }),',
+  '});',
+  '',
+  'const d = await r.json();',
+].join("\n");
 
 export default function HeroSection() {
+  const reduceMotion = useReducedMotion();
+
   return (
-        <section id="home" className="sw-hero sw-section">
-          <motion.div className="hero-copy" {...reveal}>
-            {/* <p className="eyebrow">BUILD · SOLVE · IMPROVE</p> */}
-            <h1>
-              Hi, I'm Sam Weslie
-              <br />
-              <span>Prabhakaran</span>
-            </h1>
-            <p className="hero-lead">
-              Software Engineer building scalable software products. Skilled in
-              both frontend and backend technologies, with writing clean and
-              scalable code.
-            </p>
-            <div className="hero-actions">
-              <a className="sw-btn primary liquid" href="#projects">
-                View my work <span>→</span>
-              </a>
-              <a className="sw-btn" href="/Sam_Resume.pdf" download>
-                <Download size={16} /> Download resume
-              </a>
-            </div>
-            <div className="hero-meta">
-              <div>
-                <strong>Java</strong>
-                <small>Backend</small>
-              </div>
-              <div>
-                <strong>React</strong>
-                <small>Frontend</small>
-              </div>
-              <div>
-                <strong>MySQL</strong>
-                <small>Database</small>
-              </div>
-              <div>
-                <strong>∞</strong>
-                <small>Always learning</small>
-              </div>
-            </div>
-            <div className="availability glass">
-              <i />
-              <div>
-                <b>Assistant System Engineer @ TCS</b>
-                <small>Chennai, Tamil Nadu.</small>
-              </div>
-            </div>
-          </motion.div>
-          <motion.div
-            className="dev-console"
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.15 }}
-          >
-            <div className="editor glass liquid-card">
-              <div className="window-bar">
-                <span />
-                <span />
-                <span />
-                <b>developer.js</b>
-              </div>
-              <pre>
-                <code>
-                  <em>// Ideas into Reality</em>
-                  {`\n`}const ASE = {"{"}
-                  {`\n`} name: <mark>"Sam Weslie Prabhakaran"</mark>,{`\n`}{" "}
-                  role: <mark>"Software Engineer"</mark>,{`\n`} focus: ["Java",
-                  "React", "DBMS"],{`\n`} principle:{" "}
-                  <mark>"Clean code. Real impact."</mark>
-                  {`\n`}
-                  {"}"};
-                </code>
-              </pre>
-            </div>
-            <div className="terminal glass liquid-card">
-              <div className="window-bar">
-                <Terminal size={14} />
-                <b>sam@portfolio:~</b>
-              </div>
-              <p>
-                <span>$</span> npm run dev
-              </p>
-              <p>✓ portfolio ready</p>
-              <p>✓ building · learning · shipping</p>
-              <p className="cursor">▌</p>
-            </div>
-            <div className="orb orb-a" />
-            <div className="orb orb-b" />
-          </motion.div>
-        </section>
+    <section id="home" className="sw-hero sw-section">
+      <motion.div
+        className="hero-copy"
+        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.4 }}
+      >
+        <h1>
+          Hi, I'm Sam Weslie
+          <br />
+          <span>Prabhakaran</span>
+        </h1>
+        <p className="hero-lead">
+          Software engineer working with Java, Spring Boot and React, with
+          a growing focus on Generative AI.
+        </p>
+        <div className="hero-actions">
+          <a className="sw-btn primary" href="#projects">
+            Explore my work <ArrowRight size={16} aria-hidden="true" />
+          </a>
+          <a className="sw-btn" href="/Sam_Resume.pdf" download>
+            <Download size={16} aria-hidden="true" /> Download resume
+          </a>
+        </div>
+        <div className="hero-employment">
+          <i aria-hidden="true" />
+          <div>
+            <strong>Assistant System Engineer @ TCS</strong>
+            <span>Chennai, Tamil Nadu</span>
+          </div>
+        </div>
+      </motion.div>
+
+      <motion.div
+        className="hero-workspace"
+        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : 0.08 }}
+      >
+        <div className="hero-workspace-header">
+          <div className="hero-window-controls" aria-hidden="true">
+            <i /><i /><i />
+          </div>
+          <span className="hero-filename">
+            <Code2 size={15} aria-hidden="true" /> WesMind.jsx
+          </span>
+          <span className="hero-workspace-language">JSX</span>
+        </div>
+        <div className="hero-workspace-body">
+          <div className="hero-code-label">WesMind / API integration</div>
+          <pre><code>{integrationExample}</code></pre>
+        </div>
+        <div className="hero-workspace-output">
+          <div className="hero-output-label">
+            <Terminal size={15} aria-hidden="true" /> Response format
+          </div>
+          <code>{'{ reply: "..." }'}</code>
+          <div className="hero-workspace-footer">
+            <span>Portfolio intelligence</span>
+            <button
+              type="button"
+              className="hero-wesmind-link"
+              onClick={() => window.dispatchEvent(new Event("open-wesmind"))}
+            >
+              Ask WesMind <ArrowUpRight size={15} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </section>
   );
 }

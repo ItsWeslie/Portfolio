@@ -1,54 +1,234 @@
-.sw-hero{min-height:100vh;padding:145px 0 85px;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:70px}
-.eyebrow{font:650 var(--text-label)/1.4 var(--font-code);letter-spacing:.12em;color:var(--accent);margin:0 0 var(--space-4)}
-.hero-copy h1{font-size:clamp(44px,5.1vw,76px);line-height:.98;letter-spacing:-.055em;margin:0;max-width:720px}
-.hero-copy h1 span,.sw-block h2 span{color:var(--accent)}
-.hero-lead,.section-copy{font-size:var(--text-body);line-height:1.65;color:var(--muted);max-width:620px;margin:var(--space-6) 0}
+.sw-hero {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 136px 0 72px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 72px);
+}
 
-.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+/* Shared section typography is also used below the hero. */
+.eyebrow {
+  font: 650 var(--text-label)/1.4 var(--font-code);
+  letter-spacing: .12em;
+  color: var(--accent);
+  margin: 0 0 var(--space-4);
+}
 
-.hero-meta{display:grid;grid-template-columns:repeat(4,1fr);margin:42px 0 26px;max-width:620px}
+.hero-copy h1 {
+  font-size: clamp(42px, 4.65vw, 70px);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -.055em;
+  margin: 0;
+  overflow-wrap: break-word;
+}
 
-.hero-meta div{border-right:1px solid var(--line);padding-right:18px}
+.hero-copy h1 span,
+.sw-block h2 span {
+  color: var(--accent);
+}
 
-.hero-meta div+div{padding-left:18px}
+.hero-lead,
+.section-copy {
+  font-size: var(--text-body);
+  line-height: 1.65;
+  color: var(--muted);
+  max-width: 620px;
+  margin: var(--space-6) 0;
+}
 
-.hero-meta strong{display:block;font-size:20px}
+.hero-lead { max-width: 490px; }
 
-.hero-meta small{color:var(--muted);font-size:10px}
+.hero-actions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
 
-.availability{max-width:530px;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.hero-actions .sw-btn { min-height: 44px; }
 
-.availability i,.form-title i{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 16px var(--accent);flex:none}
+.hero-employment {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: 36px;
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
+  max-width: 490px;
+}
 
-.availability b,.availability small{display:block}
+.hero-employment i {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
 
-.availability b{font-size:12px}
+.hero-employment strong,
+.hero-employment span {
+  display: block;
+  line-height: 1.5;
+}
 
-.availability small{color:var(--muted);font-size:10px;margin-top:3px}
+.hero-employment strong {
+  font-size: 13px;
+  font-weight: 600;
+}
 
-.dev-console{min-height:530px;position:relative;display:flex;flex-direction:column;justify-content:center}
+.hero-employment span {
+  margin-top: 3px;
+  font-size: var(--text-label);
+  color: var(--muted);
+}
 
-.editor,.terminal{border-radius:18px;padding:0;z-index:2}
+/* Preserve the contact form's existing status indicator. */
+.form-title i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 16px var(--accent);
+  flex: none;
+}
 
-.editor{width:86%;margin-left:auto}
-.terminal{width:76%;margin:-8px 0 0 2%;padding-bottom:18px}
+/* A single cohesive workspace, rather than overlapping decorative windows. */
+.hero-workspace {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface2);
+  box-shadow: var(--shadow);
+}
 
-.window-bar{height:42px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:7px;padding:0 14px;color:var(--muted)}
+.hero-workspace-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
 
-.window-bar span{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.hero-window-controls {
+  display: flex;
+  gap: 5px;
+  flex: none;
+}
 
-.window-bar b{font:600 10px ui-monospace,SFMono-Regular,monospace;margin-left:6px}
+.hero-window-controls i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
 
-.editor pre{margin:0;padding:24px;white-space:pre-wrap;color:var(--text);font:500 12px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace}
+.hero-filename {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+  font: 600 var(--text-label)/1.4 var(--font-code);
+}
 
-.editor em{color:var(--muted)}
-.editor mark{background:none;color:var(--accent)}
+.hero-filename svg { color: var(--accent); }
 
-.terminal p{margin:8px 18px;font:500 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.hero-workspace-language {
+  margin-left: auto;
+  font: 500 var(--text-label)/1.4 var(--font-code);
+}
 
-.terminal p span,.cursor{color:var(--accent)!important}
-.orb{position:absolute;border-radius:50%;filter:blur(2px);pointer-events:none}
+.hero-workspace-body {
+  padding: clamp(16px, 3vw, 30px);
+}
 
-.orb-a{width:230px;height:230px;right:-40px;top:45px;background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--accent) 28%,transparent),transparent 65%)}
+.hero-code-label,
+.hero-output-label {
+  color: var(--muted);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
 
-.orb-b{width:180px;height:180px;left:10px;bottom:30px;border:1px solid var(--line);box-shadow:inset 0 0 70px color-mix(in srgb,var(--accent) 9%,transparent)}
+.hero-workspace-body pre {
+  margin: 18px 0 0;
+  font: 500 clamp(12px, 1.1vw, 14px)/1.85 var(--font-code);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.hero-workspace-output {
+  padding: var(--space-4) clamp(16px, 3vw, 30px);
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent) 3%, var(--surface2));
+  border-radius: 0 0 15px 15px;
+}
+
+.hero-output-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hero-workspace-output > code {
+  display: block;
+  margin: 9px 0 16px;
+  color: var(--accent);
+  font: 500 var(--text-control)/1.6 var(--font-code);
+  overflow-wrap: anywhere;
+}
+
+.hero-workspace-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-2);
+}
+
+.hero-workspace-footer > span {
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.hero-wesmind-link {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: var(--text-control);
+  font-weight: 600;
+  background: transparent;
+  border: 0;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.hero-wesmind-link:hover { text-decoration: underline; }
+
+@media (max-width: 900px) {
+  .sw-hero {
+    min-height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 120px 0 64px;
+    gap: 36px;
+  }
+
+  .hero-workspace { max-width: 640px; }
+}
+
+@media (max-width: 620px) {
+  .sw-hero { padding: 100px 0 56px; gap: 28px; }
+  .hero-copy h1 { font-size: clamp(34px, 8.3vw, 50px); }
+  .hero-lead { font-size: 15px; }
+  .hero-employment { margin-top: 28px; padding-top: 18px; }
+  .hero-workspace-header { gap: 8px; padding: 0 12px; }
+  .hero-workspace-body pre { font-size: 12px; }
+}
