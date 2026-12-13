@@ -179,6 +179,12 @@ try {
   const wesShowcase = page.locator("#wesmind");
   await wesShowcase.locator(".wes-showcase-orb .wes-orb").waitFor({state:"visible"});
   assert.equal(await wesShowcase.locator(".wes-showcase-feature").count(), 3);
+  const shimmer = wesShowcase.locator('[data-slot="shimmer-button"]');
+  assert.equal(await shimmer.count(), 1);
+  assert.equal(await shimmer.locator(".animate-shimmer-slide").evaluate(el => getComputedStyle(el).animationName), "shimmer-slide");
+  assert.equal(await wesShowcase.locator('.wes-showcase-example [data-slot="border-beam"]').count(), 1);
+  assert.equal(await wesShowcase.locator('[data-slot="border-beam"]').evaluate(el => getComputedStyle(el).pointerEvents), "none");
+
   assert.equal(await page.locator(".wes-float .wes-orb").count(), 1);
   await wesShowcase.getByRole("button",{name:"Start a conversation"}).click();
   const wesDialog = page.locator("#wesmind-dialog[open]");
