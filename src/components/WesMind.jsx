@@ -194,5 +194,5 @@ export default function WesMind({ open = true, onClose = () => {} }) {
 }
 
 export function WesMindMark() {
-  return <Logo />;
+  return <WesMindOrb size="small" />;
 }
