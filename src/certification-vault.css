@@ -1,4 +1,4 @@
-.cert-vault { margin-top: 34px; }
+.cert-vault { margin-top: var(--section-content-gap); }
 .cert-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 
 .cert-search {
@@ -190,7 +190,7 @@
 #certifications .cert-search { background: transparent; }
 #certifications .cert-search input { padding: 0; box-shadow: none; border: 0; }
 #certifications .cert-search:focus-within { border-color: var(--gold-ink); }
-#certifications .cert-filters button { height: 40px; }
+#certifications .cert-filters button { height: var(--height-filter); }
 #certifications .cert-filters button:hover, #certifications .cert-filters button.active {
   color: var(--gold-ink); border-color: var(--gold-ink);
 }
@@ -209,7 +209,7 @@
 #certifications .cert-row.active > svg { color: var(--gold-ink); }
 #certifications .cert-row > svg { transition: transform .25s ease, color .25s ease; }
 #certifications .cert-preview {
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 5%, var(--surface2)), var(--surface2) 65%);
 }
 #certifications .cert-preview h3 { font-family: var(--font-display); font-weight: 400; }
@@ -229,7 +229,7 @@
 }
 #certifications .cert-actions .cert-primary:hover { color: var(--bg); opacity: .87; }
 #certifications .cert-pagination button.active { background: var(--gold-ink); color: var(--bg); border-color: var(--gold-ink); }
-#certifications .cert-lightbox { border-radius: 10px; }
+#certifications .cert-lightbox { border-radius: var(--radius-control); }
 #certifications .cert-lightbox-heading strong { font: 500 20px/1.35 var(--font-display); }
 @media (hover: hover) and (pointer: fine) {
   #certifications .cert-row:hover > svg { transform: translateX(3px); color: var(--gold-ink); }
