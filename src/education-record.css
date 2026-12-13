@@ -3,7 +3,7 @@
   grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
   gap: clamp(24px, 4vw, 52px);
   align-items: start;
-  margin-top: 36px;
+  margin-top: var(--section-content-gap);
 }
 
 .education-timeline {
@@ -113,7 +113,7 @@
 #education .education-entry.active strong { color: var(--gold-ink); }
 .education-entry-arrow { color: var(--muted); transition: transform .25s ease, color .25s ease; }
 .education-entry.active .education-entry-arrow { color: var(--gold-ink); }
-#education .academic-record { border-radius: 10px; background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 5%, var(--surface2)), var(--surface2) 65%); }
+#education .academic-record { border-radius: var(--radius-control); background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 5%, var(--surface2)), var(--surface2) 65%); }
 .academic-record-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 #education .academic-period { margin: 0; color: var(--gold-ink); font: 500 12px/1.5 var(--font-code); letter-spacing: .04em; }
 .academic-record-icon { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; color: var(--gold-ink); }
