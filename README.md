@@ -16,4 +16,4 @@ Run `npm test` and `npm run build` for validation.
 
 ## Production release
 
-See [.env.example](.env.example) for public frontend settings and [the release checklist](docs/RELEASE.md) for deployment, live service validation and rollback. Production-mode builds validate required settings and reject the dedicated CI mocks. The development notice is hidden in production by default and can be restored with `VITE_SHOW_DEVELOPMENT_NOTICE=true`.
+See [.env.example](.env.example) for public frontend settings and [the release checklist](docs/RELEASE.md) for deployment, live service validation and rollback. Production-mode builds validate required settings and reject the dedicated CI mocks. The development marquee is visible in production and preview by default; set `VITE_SHOW_DEVELOPMENT_NOTICE=false` to hide it.

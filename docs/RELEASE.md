@@ -18,7 +18,7 @@ Branch: `feature/editorial-identity-hero`. Do not merge or promote a deployment 
 
 Use the existing Vercel project and approved release process. The application requires Node 22 for CI; use the same Node major version in Vercel. Set the framework preset to Vite, install with npm ci, build with npm run build, and publish dist.
 
-Production builds reject missing integration settings and the CI-only mock endpoint/EmailJS identifiers. Non-Vercel production builds must set REQUIRE_PRODUCTION_CONFIG=true and SEO_INDEXABLE=true. The development notice is hidden in production by default; VITE_SHOW_DEVELOPMENT_NOTICE=true restores it.
+Production builds reject missing integration settings and the CI-only mock endpoint/EmailJS identifiers. Non-Vercel production builds must set REQUIRE_PRODUCTION_CONFIG=true and SEO_INDEXABLE=true. The development marquee is visible in production by default; VITE_SHOW_DEVELOPMENT_NOTICE=false hides it.
 
 Only promote after approval and successful preview verification. Do not publish the isolated synthetic CI build.
 

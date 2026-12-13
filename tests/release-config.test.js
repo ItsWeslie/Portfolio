@@ -11,7 +11,7 @@ const configured = {
 };
 
 test("production requires all public integration settings", () => {
-  assert.deepEqual(resolveReleaseConfig(configured), { production: true, showNotice: false });
+  assert.deepEqual(resolveReleaseConfig(configured), { production: true, showNotice: true });
   for (const key of ["VITE_WESMIND_API_URL", "VITE_EMAILJS_SERVICE_ID", "VITE_EMAILJS_TEMPLATE_ID", "VITE_EMAILJS_PUBLIC_KEY"]) {
     assert.throws(() => resolveReleaseConfig({...configured, [key]: " "}), new RegExp(key));
   }
@@ -31,6 +31,7 @@ test("preview and local development remain usable without live credentials", () 
   assert.deepEqual(resolveReleaseConfig({VERCEL_ENV:"preview"}),{production:false,showNotice:true});
   assert.deepEqual(resolveReleaseConfig({VERCEL_ENV:"production"},"serve"),{production:false,showNotice:true});
   assert.equal(resolveReleaseConfig({...configured,VITE_SHOW_DEVELOPMENT_NOTICE:"true"}).showNotice,true);
+  assert.equal(resolveReleaseConfig({...configured,VITE_SHOW_DEVELOPMENT_NOTICE:"false"}).showNotice,false);
   assert.equal(resolveReleaseConfig({VITE_SHOW_DEVELOPMENT_NOTICE:"false"}).showNotice,false);
   assert.throws(()=>resolveReleaseConfig({REQUIRE_PRODUCTION_CONFIG:"true"}),/Missing production configuration/);
 });
