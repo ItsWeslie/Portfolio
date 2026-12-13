@@ -33,3 +33,27 @@ assert.ok(js <= 650000, "Initial JS must not exceed the pre-optimization bundle 
 assert.ok(css <= 180000, "Initial CSS must not exceed the pre-optimization stylesheet budget");
 const assetBytes = (await Promise.all(assets.map(file=>stat(path.join("dist/assets",file))))).reduce((total,file)=>total+file.size,0);
 console.log(JSON.stringify({initialJsBytes:js,initialCssBytes:css,initialGzipBytes:gzip,assetBytes},null,2));
+
+const canonical = html.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/)?.[1];
+assert.ok(canonical && new URL(canonical).protocol === "https:", "Static canonical must be an absolute HTTPS URL");
+assert.match(html, /property="og:title"/);
+assert.match(html, /name="twitter:card"/);
+assert.match(html, /property="og:image" content="https:\/\//);
+assert.match(html, /<meta name="description"/);
+const schema = html.match(/<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+assert.ok(schema, "Static structured data must exist");
+assert.ok(JSON.parse(schema)["@graph"].some(node => node["@type"] === "ProfilePage"));
+const robots = await readFile("dist/robots.txt", "utf8");
+const files = await readdir("dist");
+const indexable = !/<meta name="robots" content="noindex/.test(html);
+if (indexable) {
+  assert.ok(files.includes("sitemap.xml"));
+  assert.ok((await readFile("dist/sitemap.xml", "utf8")).includes("<loc>" + canonical + "</loc>"));
+  assert.ok(robots.includes("Sitemap: " + new URL("sitemap.xml", canonical).href));
+} else {
+  assert.ok(!files.includes("sitemap.xml"));
+  assert.ok(!robots.includes("Sitemap:"));
+}
+const image = await readFile("dist/social-portrait-v1.png");
+assert.equal(image.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+console.log("PASS: static SEO metadata, JSON-LD, robots, sitemap policy and sharing image.");
