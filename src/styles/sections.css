@@ -4,9 +4,19 @@
 
 .sw-block h2,
 .contact-section h2 {
-  font-size: clamp(34px, 4vw, 54px);
-  line-height: 1.12;
-  letter-spacing: -.04em;
-  font-weight: 650;
+  font-family: var(--font-display);
+  font-size: var(--text-section-heading);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+  font-weight: 400;
   margin: 0;
+}
+
+/* Shared editorial labels and intro copy; the hero keeps its own scale. */
+.sw-block .eyebrow, .contact-section .eyebrow { color: var(--gold-ink); }
+.sw-block .section-copy, .contact-section .contact-copy > p:not(.eyebrow):not(.contact-signoff) {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  margin-top: var(--intro-copy-gap);
+  color: var(--muted);
 }
