@@ -172,6 +172,26 @@ try {
   await editorialNav.getByRole("link", { name: "Sam Weslie Prabhakaran — Home" }).click();
   await page.waitForFunction(() => window.scrollY <= 2 && !document.querySelector(".editorial-nav")?.classList.contains("is-scrolled"));
 
+  // Ensure editorial heading tiers and accent colors stay consistent.
+  const design = await page.evaluate(() => {
+    const read = selector => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return {family:style.fontFamily,size:style.fontSize,weight:style.fontWeight,tracking:style.letterSpacing};
+    };
+    return {
+      regular:["#stack h2","#education h2","#certifications h2"].map(read),
+      feature:["#projects h2","#wesmind h2","#contact h2"].map(read),
+      sectionLabels:[...document.querySelectorAll("main .sw-block .eyebrow, #contact .eyebrow")].map(el=>getComputedStyle(el).color),
+    };
+  });
+  for (const tier of [design.regular, design.feature]) {
+    assert.ok(tier[0].family.includes("Playfair Display"));
+    assert.equal(tier[0].weight,"400");
+    for (const heading of tier) assert.deepEqual(heading,tier[0]);
+  }
+  assert.equal(new Set(design.sectionLabels).size,1);
+  console.log("PASS: shared editorial typography tiers and section accent colors.");
+
   // Validate the new letter layout before the separate WesMind animation checks.
   const contact = page.locator("#contact");
   const letter = contact.locator("form.contact-letter");
