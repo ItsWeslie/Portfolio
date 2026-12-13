@@ -65,11 +65,11 @@ const filters = ["All", "Full Stack", "Java", "React", "MySQL"];
 
 const number = value => String(value).padStart(2, "0");
 
-function ProjectImage({ project }) {
+function ProjectImage({ project, priority = "auto" }) {
   const [failed, setFailed] = useState(false);
   return project.image && !failed ? (
     <img src={project.image} alt={project.title + " project preview"} loading="lazy"
-      decoding="async" draggable={false} onError={() => setFailed(true)} />
+      decoding="async" fetchPriority={priority} draggable={false} onError={() => setFailed(true)} />
   ) : (
     <span className="deck-image-empty"><ImageOff size={28} aria-hidden="true" /> Preview unavailable</span>
   );
@@ -196,7 +196,7 @@ export default function ProjectRepositoryExplorer({ projects = fallbackProjects 
                     aria-pressed={front} aria-hidden={hidden || undefined} tabIndex={hidden ? -1 : 0}
                     aria-controls="project-detail"
                     onClick={() => front ? setDetailsOpen(value => !value) : selectProject(project.id)}>
-                    <span className="deck-picture"><ProjectImage project={project} /></span>
+                    <span className="deck-picture">{!hidden && <ProjectImage project={project} priority={front ? "auto" : "low"} />}</span>
                     <span className="deck-card-number">{number(projects.indexOf(project) + 1)} / {project.featured ? "FEATURED" : project.category}</span>
                     <span className="deck-card-title">{project.title}</span>
                     <span className="deck-card-category">{project.status || project.category}</span>
