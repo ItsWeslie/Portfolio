@@ -2,13 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import "./education-record.css";
 import "./about-avatar.css";
-import "./project-screenshots.css";
 import "./apple-terminal.css";
 import { Toaster } from "sonner";
 import WelcomeTextReveal from "./components/WelcomeTextReveal";
 import ShapeMorphReveal from "./components/ShapeMorphReveal";
 import SoftwarePortfolio from "./pages/SoftwarePortfolio";
-import ProjectExplorerMount from "./components/ProjectExplorerMount";
 import WesMind, { WesMindMark } from "./components/WesMind";
 import DevelopmentTicker from "./components/DevelopmentTicker";
 
@@ -94,7 +92,6 @@ function App() {
       <Toaster position="bottom-right" richColors />
       <DevelopmentTicker />
       <SoftwarePortfolio />
-      <ProjectExplorerMount />
       {!wesMindOpen && (
         <button
           className="wes-float"
