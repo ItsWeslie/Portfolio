@@ -1,26 +1,4 @@
 .sw-footer { width: 100%; overflow: hidden; }
-.sw-footer-inner {
-  width: min(var(--content-width), calc(100% - 48px));
-  margin: auto;
-  border-top: 1px solid var(--line);
-  padding: 24px 0 32px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.sw-footer p { margin: 0; }
-.sw-footer .sw-brand { color: var(--text); }
-.sw-footer-links { display: flex; gap: 8px; }
-.sw-footer-links a { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; color: var(--muted); }
-.sw-footer-links a:hover { color: var(--accent); background: var(--surface2); }
-.sw-footer-links svg { width: 19px; height: 19px; }
-@media (max-width: 620px) {
-  .sw-footer-inner { width: calc(100% - 32px); align-items: flex-start; flex-direction: column; padding-bottom: 76px; }
-}
 
 /* Oversized editorial wordmark, inspired by the Infyro Farms closing design. */
 .sw-footer-wordmark {
