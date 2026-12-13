@@ -1,7 +1,9 @@
 import { filterProjects, resolveSelection } from "../features/projects/projectFilters";
-import { useMemo, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { Github, ExternalLink, Search, ChevronRight, ImageOff } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Github, ExternalLink, Search, ArrowLeft, ArrowRight, ArrowUpRight, ImageOff, X } from "lucide-react";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 import "../project-repository.css";
 
 import emsScreenshot from "../assets/ems.webp";
@@ -61,158 +63,212 @@ const fallbackProjects = [
 const filters = ["All", "Full Stack", "Java", "React", "MySQL"];
 
 
+const number = value => String(value).padStart(2, "0");
+
+function ProjectImage({ project }) {
+  const [failed, setFailed] = useState(false);
+  return project.image && !failed ? (
+    <img src={project.image} alt={project.title + " project preview"} loading="lazy"
+      decoding="async" draggable={false} onError={() => setFailed(true)} />
+  ) : (
+    <span className="deck-image-empty"><ImageOff size={28} aria-hidden="true" /> Preview unavailable</span>
+  );
+}
+
 export default function ProjectRepositoryExplorer({ projects = fallbackProjects }) {
   const [selectedId, setSelectedId] = useState(projects[0]?.id ?? null);
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const reduceMotion = useReducedMotion();
+  const pointer = useRef(null);
+  const suppressClick = useRef(false);
+  const exploreRef = useRef(null);
 
-  const visibleProjects = useMemo(
-    () => filterProjects(projects, query, filter),
-    [projects, query, filter],
-  );
+  const visibleProjects = useMemo(() => filterProjects(projects, query, filter), [projects, query, filter]);
   const selected = resolveSelection(visibleProjects, selectedId);
+  const activeIndex = visibleProjects.findIndex(project => project.id === selected?.id);
+  const total = visibleProjects.length;
+  const hasFilters = Boolean(query.trim()) || filter !== "All";
 
-  const updateFilters = (nextQuery, nextFilter) => {
+  function selectProject(id) {
+    setSelectedId(id);
+    setDetailsOpen(false);
+  }
+
+  function step(direction) {
+    if (total < 2) return;
+    selectProject(visibleProjects[(activeIndex + direction + total) % total].id);
+  }
+
+  function updateFilters(nextQuery, nextFilter) {
     const nextProjects = filterProjects(projects, nextQuery, nextFilter);
     setSelectedId(resolveSelection(nextProjects, selected?.id)?.id ?? null);
     setQuery(nextQuery);
     setFilter(nextFilter);
-  };
+    setDetailsOpen(false);
+  }
 
-  const hasFilters = Boolean(query.trim()) || filter !== "All";
+  function startGesture(event) {
+    if (!event.isPrimary || event.button !== 0) return;
+    suppressClick.current = false;
+    pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  }
+
+  function finishGesture(event) {
+    const start = pointer.current;
+    if (!start || start.id !== event.pointerId) return;
+    pointer.current = null;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      suppressClick.current = true;
+      step(dx < 0 ? 1 : -1);
+    }
+  }
+
+  function deckKeyDown(event) {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      step(event.key === "ArrowLeft" ? -1 : 1);
+    }
+  }
 
   return (
-    <div className="project-explorer">
-      <div className="project-intro">
-        <p className="eyebrow">02. PROJECTS</p>
-        <h2>Selected engineering work.</h2>
-        <p className="section-copy">
-          Explore the applications I’ve built, their technologies and source code.
-        </p>
-      </div>
+    <div className="project-explorer digital-collection">
+      <motion.header className="project-intro"
+        initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: reduceMotion ? 0 : 0.6 }}>
+        <p className="eyebrow">02 / SELECTED WORK</p>
+        <h2>Ideas brought <em>to life.</em></h2>
+        <p className="section-copy">A collection of applications I've built and explored.</p>
+      </motion.header>
 
       <div className="project-controls">
-        <label className="repo-search">
+        <div className="repo-search">
           <Search size={17} aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => updateFilters(event.target.value, filter)}
-            placeholder="Search projects..."
-            aria-label="Search projects"
-          />
-        </label>
+          <Input type="search" value={query} onChange={event => updateFilters(event.target.value, filter)}
+            placeholder="Search projects..." aria-label="Search projects" />
+        </div>
         <div className="repo-filters" role="group" aria-label="Filter projects by technology">
-          {filters.map((item) => (
-            <button
-              type="button"
-              key={item}
-              className={filter === item ? "active" : ""}
-              aria-pressed={filter === item}
-              onClick={() => updateFilters(query, item)}
-            >
-              {item}
-            </button>
+          {filters.map(item => (
+            <Button type="button" key={item} variant="outline" className={filter === item ? "active" : ""}
+              aria-pressed={filter === item} onClick={() => updateFilters(query, item)}>{item}</Button>
           ))}
         </div>
       </div>
-
       <div className="repo-results">
-        <span role="status">
-          {visibleProjects.length} of {projects.length} projects
-        </span>
-        {hasFilters && (
-          <button type="button" className="repo-reset" onClick={() => updateFilters("", "All")}>
-            Clear filters
-          </button>
-        )}
+        <span role="status">{total} of {projects.length} projects</span>
+        {hasFilters && <Button type="button" variant="ghost" className="repo-reset"
+          onClick={() => updateFilters("", "All")}>Clear filters</Button>}
       </div>
 
       {selected ? (
-        <div className="repository-layout">
-          <div className="repository-list" role="group" aria-label="Select a project">
-            {visibleProjects.map((project) => (
-              <button
-                type="button"
-                className={`repository-row ${selected.id === project.id ? "active" : ""}`}
-                aria-pressed={selected.id === project.id}
-                aria-controls="project-detail"
-                onClick={() => setSelectedId(project.id)}
-                key={project.id}
-              >
-                <span className="repo-row-copy">
-                  <span className="repo-name-line">
-                    <strong>{project.title}</strong>
-                    {project.featured && <span className="repo-featured">Featured</span>}
-                  </span>
-                  <span className="repo-tags">{project.stack.join(" · ")}</span>
-                </span>
-                <ChevronRight className="repo-chevron" size={18} aria-hidden="true" />
-              </button>
-            ))}
+        <>
+          <motion.div className="deck-stage" role="group" aria-label="3D project deck"
+            tabIndex={0} onKeyDown={deckKeyDown}
+            onPointerDown={startGesture} onPointerUp={finishGesture}
+            onPointerCancel={() => { pointer.current = null; }}
+            onPointerLeave={() => { pointer.current = null; }}
+            onClickCapture={event => {
+              if (suppressClick.current && event.detail !== 0) {
+                event.preventDefault(); event.stopPropagation(); suppressClick.current = false;
+              }
+            }}
+            initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: reduceMotion ? 0 : 0.65 }}>
+            <div className="deck-floor" aria-hidden="true" />
+            {visibleProjects.map((project, index) => {
+              let offset = (index - activeIndex + total) % total;
+              if (offset > total / 2) offset -= total;
+              const front = offset === 0;
+              const hidden = Math.abs(offset) > 1;
+              const direction = Math.sign(offset);
+              return (
+                <div key={project.id} className={`deck-position${front ? " is-front" : ""}${hidden ? " is-hidden" : ""}`}
+                  style={{ "--deck-offset": direction, "--deck-depth": front ? "65px" : hidden ? "-240px" : "-95px",
+                    "--deck-angle": direction * -30 + "deg", "--deck-scale": front ? 1 : 0.87,
+                    zIndex: front ? 5 : hidden ? 1 : 3 }}>
+                  <Button type="button" variant="outline" className="deck-card"
+                    aria-label={(front ? "Explore " : "Select ") + project.title}
+                    aria-pressed={front} aria-hidden={hidden || undefined} tabIndex={hidden ? -1 : 0}
+                    aria-controls="project-detail"
+                    onClick={() => front ? setDetailsOpen(value => !value) : selectProject(project.id)}>
+                    <span className="deck-picture"><ProjectImage project={project} /></span>
+                    <span className="deck-card-number">{number(projects.indexOf(project) + 1)} / {project.featured ? "FEATURED" : project.category}</span>
+                    <span className="deck-card-title">{project.title}</span>
+                    <span className="deck-card-category">{project.status || project.category}</span>
+                    <span className="deck-card-link"><span>EXPLORE PROJECT</span><ArrowUpRight aria-hidden="true" size={15} /></span>
+                  </Button>
+                </div>
+              );
+            })}
+          </motion.div>
+
+          <div className="deck-navigation" role="group" aria-label="Project navigation">
+            <Button type="button" variant="outline" size="icon-lg" className="deck-arrow"
+              aria-label="Previous project" disabled={total < 2} onClick={() => step(-1)}><ArrowLeft /></Button>
+            <div className="deck-dots">
+              {visibleProjects.map(project => (
+                <Button key={project.id} type="button" size="icon-sm" variant="ghost"
+                  className="deck-dot" aria-label={"Show " + project.title} aria-pressed={project.id === selected.id}
+                  onClick={() => selectProject(project.id)}><span /></Button>
+              ))}
+            </div>
+            <Button type="button" variant="outline" size="icon-lg" className="deck-arrow"
+              aria-label="Next project" disabled={total < 2} onClick={() => step(1)}><ArrowRight /></Button>
           </div>
+          <div className="deck-progress"><span>{number(activeIndex + 1)} / {number(total)}</span>
+            <span className="deck-hint">DRAG OR SWIPE TO EXPLORE</span></div>
+
+          <motion.article key={selected.id} className="deck-summary"
+            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.35 }}>
+            <div className="deck-summary-copy">
+              <p className="deck-card-number">{number(projects.indexOf(selected) + 1)} / {selected.featured ? "FEATURED PROJECT" : selected.category}</p>
+              <h3>{selected.title}</h3>
+              <p>{selected.description}</p>
+            </div>
+            <div className="repo-actions">
+              <Button ref={exploreRef} type="button" className="deck-primary" aria-controls="project-detail"
+                aria-expanded={detailsOpen} onClick={() => setDetailsOpen(value => !value)}>
+                {detailsOpen ? "Hide details" : "Explore project"} <ArrowUpRight />
+              </Button>
+              {selected.liveUrl && <Button asChild variant="outline"><a href={selected.liveUrl} target="_blank" rel="noreferrer"><ExternalLink /> Live demo</a></Button>}
+              {selected.github && <Button asChild variant="outline"><a href={selected.github} target="_blank" rel="noreferrer"><Github /> GitHub</a></Button>}
+            </div>
+          </motion.article>
 
           <div id="project-detail">
-            <motion.article
-              key={selected.id}
-              className="repository-detail"
-              initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.2 }}
-              aria-labelledby="project-detail-title"
-            >
-              <div className="repo-detail-top">
-                <span>{selected.category}</span>
-                {selected.status && <span className="repo-status">{selected.status}</span>}
-              </div>
-              <h3 id="project-detail-title">{selected.title}</h3>
-              <p className="repo-description">{selected.description}</p>
-
-              <figure className="repo-preview">
-                {selected.image ? (
-                  <img
-                    src={selected.image}
-                    alt={`${selected.title} project preview`}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ) : (
-                  <div className="repo-preview-empty">
-                    <ImageOff size={24} aria-hidden="true" />
-                    <span>Project preview unavailable</span>
-                  </div>
-                )}
-                <figcaption>{selected.slug}</figcaption>
-              </figure>
-
-              <div className="repo-tech-row">
-                <span>Technologies</span>
-                <p>{selected.stack.join(" · ")}</p>
-              </div>
-              <div className="repo-actions">
-                {selected.liveUrl && (
-                  <a
-                    className="sw-btn primary"
-                    href={selected.liveUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <ExternalLink size={16} aria-hidden="true" /> View live demo
-                  </a>
-                )}
-                <a
-                  className="sw-btn"
-                  href={selected.github}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <Github size={16} aria-hidden="true" /> View on GitHub
-                </a>
-              </div>
-            </motion.article>
+            <AnimatePresence initial={false}>
+              {detailsOpen && (
+                <motion.div className="deck-detail-clip" key={selected.id}
+                  initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.35 }}>
+                  <article className="deck-details" aria-labelledby="project-detail-title">
+                    <div className="deck-details-header">
+                      <p className="deck-card-number">A CLOSER LOOK / PROJECT OVERVIEW</p>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Close project details"
+                        onClick={() => { setDetailsOpen(false); exploreRef.current?.focus({ preventScroll: true }); }}><X /></Button>
+                    </div>
+                    <h3 id="project-detail-title">{selected.title}</h3>
+                    <p className="repo-description">{selected.description}</p>
+                    <div className="repo-preview"><ProjectImage key={selected.id} project={selected} /></div>
+                    <div className="repo-tech-row"><span>Technologies</span><p>{selected.stack.join(" · ")}</p></div>
+                    {selected.status && <p className="deck-card-number">STATUS / {selected.status}</p>}
+                    <div className="repo-actions">
+                      {selected.liveUrl && <Button asChild variant="outline"><a href={selected.liveUrl} target="_blank" rel="noreferrer"><ExternalLink /> View live demo</a></Button>}
+                      {selected.github && <Button asChild variant="outline"><a href={selected.github} target="_blank" rel="noreferrer"><Github /> View on GitHub</a></Button>}
+                    </div>
+                  </article>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-        </div>
+        </>
       ) : (
         <div className="repository-empty">
           <h3>{hasFilters ? "No projects match your search." : "No projects available."}</h3>
