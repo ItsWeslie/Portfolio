@@ -1,11 +1,26 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "tw-animate-css";
 
-@import "swiper/css";
-@import "swiper/css/navigation";
-@import "swiper/css/pagination";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/playfair-display";
+@import "@fontsource-variable/playfair-display/wght-italic.css";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Only the current portfolio, shared controls and the standalone lab are shipped. */
+@source "./App.jsx";
+@source "./pages/SoftwarePortfolio.jsx";
+@source "./features";
+@source "./components/ui";
+@source "./components/magicui";
+@source "./components/three";
+@source "./components/AboutAvatar.jsx";
+@source "./components/CertificationVault.jsx";
+@source "./components/ProjectRepositoryExplorer.jsx";
+@source "./components/WesMind.jsx";
+@source "./components/DevelopmentTicker.jsx";
+@source "./components/WelcomeTextReveal.jsx";
+@source "./components/ShapeMorphReveal.jsx";
 
 html {
   scroll-behavior: smooth;
@@ -13,19 +28,6 @@ html {
 
 .my-a{
   @apply font-poppins font-light hover:underline 
-}
-
-.swiper-button-next,
-.swiper-button-prev {
-  color: black !important;
-}
-
-.swiper-pagination-bullet {
-  background: black !important;
-}
-
-.swiper-pagination-bullet-active {
-  background: black !important;
 }
 
 .my-form{
@@ -36,7 +38,7 @@ html {
   @apply hover:underline
 }
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is([data-theme="dark"] *));
 
 @theme {
   --font-poppins: "poppins","sans"; 
@@ -111,9 +113,9 @@ html {
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
+  --color-muted: var(--ui-muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
+  --color-accent: var(--ui-accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
@@ -141,71 +143,71 @@ html {
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface2);
+  --card-foreground: var(--text);
+  --popover: var(--surface2);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface2);
+  --secondary-foreground: var(--text);
+  --ui-muted: color-mix(in srgb, var(--text) 5%, var(--surface2));
+  --muted-foreground: var(--muted);
+  --ui-accent: color-mix(in srgb, var(--accent) 8%, var(--surface2));
+  --accent-foreground: var(--accent);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--accent);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0); 
+  --sidebar: var(--surface2);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--on-accent);
+  --sidebar-accent: var(--ui-accent);
+  --sidebar-accent-foreground: var(--accent);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--accent); 
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+:root[data-theme="dark"] {
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface2);
+  --card-foreground: var(--text);
+  --popover: var(--surface2);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface2);
+  --secondary-foreground: var(--text);
+  --ui-muted: color-mix(in srgb, var(--text) 5%, var(--surface2));
+  --muted-foreground: var(--muted);
+  --ui-accent: color-mix(in srgb, var(--accent) 8%, var(--surface2));
+  --accent-foreground: var(--accent);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--accent);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0); 
+  --sidebar: var(--surface2);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--on-accent);
+  --sidebar-accent: var(--ui-accent);
+  --sidebar-accent-foreground: var(--accent);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--accent); 
 }
 
 @layer base {
@@ -215,4 +217,32 @@ html {
   body {
     @apply bg-background text-foreground; 
   } 
+}
+
+/* Magic UI animation values must resolve at the button, where --speed is defined.
+   Use inline theme utilities and explicit keyframes rather than root aliases. */
+@theme inline {
+  --animate-shimmer-slide: shimmer-slide var(--speed, 3s) ease-in-out infinite alternate;
+  --animate-spin-around: spin-around calc(var(--speed, 3s) * 2) infinite linear;
+}
+@keyframes shimmer-slide {
+  to { transform: translate(calc(100cqw - 100%), 0); }
+}
+@keyframes spin-around {
+  0% { transform: translateZ(0) rotate(0); }
+  15%, 35% { transform: translateZ(0) rotate(90deg); }
+  65%, 85% { transform: translateZ(0) rotate(270deg); }
+  100% { transform: translateZ(0) rotate(360deg); }
+}
+
+/* Keep registry animations compatible with component-local custom properties. */
+[data-slot="shimmer-button"] .animate-shimmer-slide {
+  animation: shimmer-slide var(--speed, 3s) ease-in-out infinite alternate;
+}
+[data-slot="shimmer-button"] .animate-spin-around {
+  animation: spin-around calc(var(--speed, 3s) * 2) infinite linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="shimmer-button"] .animate-shimmer-slide,
+  [data-slot="shimmer-button"] .animate-spin-around { animation: none; }
 }

@@ -1,0 +1,5 @@
+.wave-scene { width: 100%; height: 100%; position: relative; touch-action: pan-y; }
+.wave-scene canvas { display: block; }
+.wave-fallback { width: 100%; height: 100%; display: grid; place-items: center; text-align: center; color: var(--muted); }
+.wave-fallback svg { width: 100%; height: 100%; max-height: 100%; }
+.wave-fallback p { font-size: 12px; }

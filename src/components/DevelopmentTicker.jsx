@@ -1,30 +1,33 @@
+/* global __PORTFOLIO_SHOW_NOTICE__ */
 import { useState } from "react";
 import { X } from "lucide-react";
 import "../development-ticker.css";
 
-const updates = [
-  "This portfolio is actively being engineered",
-  "New features, projects & WesMind integration are in development",
-  "More engineering work coming soon",
-  "git status: active",
-  "Building · learning · shipping",
-];
+const DISMISS_KEY = "portfolio-status-dismissed";
 
-function TickerTrack(){
-  return <div className="dev-ticker-track" aria-hidden="true">
-    {updates.map((text,index)=><span className={text.startsWith("git status")?"dev-ticker-git":""} key={`${text}-${index}`}><i>◆</i>{text}</span>)}
-  </div>;
-}
+export default function DevelopmentTicker() {
+  const [visible, setVisible] = useState(() => {
+    if (!__PORTFOLIO_SHOW_NOTICE__) return false;
+    try { return sessionStorage.getItem(DISMISS_KEY) !== "true"; }
+    catch { return true; }
+  });
 
-export default function DevelopmentTicker(){
-  const [visible,setVisible]=useState(()=>sessionStorage.getItem("portfolio-status-dismissed")!=="true");
-  const dismiss=()=>{sessionStorage.setItem("portfolio-status-dismissed","true");setVisible(false)};
-  if(!visible)return null;
-  return <aside className="dev-ticker" aria-label="Portfolio development status">
-    <div className="dev-ticker-status"><i/><strong>PORTFOLIO STATUS</strong><b aria-hidden="true">|</b></div>
-    <div className="dev-ticker-window">
-      <div className="dev-ticker-marquee"><TickerTrack/><TickerTrack/></div>
-    </div>
-    <button className="dev-ticker-close" onClick={dismiss} aria-label="Dismiss portfolio status"><X/></button>
-  </aside>;
+  const dismiss = () => {
+    try { sessionStorage.setItem(DISMISS_KEY, "true"); }
+    catch { /* Dismiss for the current visit even without storage. */ }
+    setVisible(false);
+  };
+
+  if (!visible) return null;
+  return (
+    <aside className="dev-ticker" aria-label="Portfolio development status">
+      <div className="dev-ticker-message">
+        <span aria-hidden="true" className="dev-ticker-dot" />
+        <p>Portfolio under active development.</p>
+      </div>
+      <button type="button" className="dev-ticker-close" onClick={dismiss} aria-label="Dismiss portfolio status">
+        <X size={17} aria-hidden="true" />
+      </button>
+    </aside>
+  );
 }

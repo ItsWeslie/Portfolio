@@ -7,20 +7,23 @@ import ProjectsSection from "../features/projects/ProjectsSection";
 import TechStackSection from "../features/stack/TechStackSection";
 import EducationSection from "../features/education/EducationSection";
 import CertificationsSection from "../features/certifications/CertificationsSection";
+import WesMindShowcase from "../features/wesmind/WesMindShowcase";
 import ContactSection from "../features/contact/ContactSection";
 import Footer from "../features/footer/Footer";
 
 export default function SoftwarePortfolio() {
   return (
     <div className="sw-shell">
+      <a className="sw-skip-link" href="#main-content" onClick={() => document.getElementById("main-content")?.focus({ preventScroll: true })}>Skip to main content</a>
       <Navbar />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <HeroSection />
         <AboutSection />
         <ProjectsSection />
         <TechStackSection />
         <EducationSection />
         <CertificationsSection />
+        <WesMindShowcase />
         <ContactSection />
       </main>
       <Footer />

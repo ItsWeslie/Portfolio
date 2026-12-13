@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - refactor/component-architecture
+      - refactor/frontend-design-quality
+      - feature/immersive-3d-portfolio
+      - feature/editorial-identity-hero
   pull_request:
     branches:
       - main
@@ -13,7 +16,7 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out frontend
         uses: actions/checkout@v4
@@ -24,7 +27,62 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Regression tests
+        run: npm test
+      - name: Isolated production-mode build verification
+        if: github.ref == 'refs/heads/feature/editorial-identity-hero'
+        env:
+          VERCEL_ENV: production
+          VITE_SITE_URL: https://portfolio-mu-dun-70.vercel.app/
+          VITE_WESMIND_API_URL: https://wesmind.example.invalid/chat
+          VITE_EMAILJS_SERVICE_ID: service_release_check
+          VITE_EMAILJS_TEMPLATE_ID: template_release_check
+          VITE_EMAILJS_PUBLIC_KEY: release_check_public_key
+        run: |
+          npm run build -- --outDir "$RUNNER_TEMP/portfolio-release-check"
+          node scripts/check-build.mjs "$RUNNER_TEMP/portfolio-release-check" --expect-indexable
+          rm -rf "$RUNNER_TEMP/portfolio-release-check"
       - name: Production build
+        env:
+          # CI preview only: the browser intercepts this endpoint, never the live API.
+          VITE_WESMIND_API_URL: /__wesmind-smoke-api
+          VITE_EMAILJS_SERVICE_ID: service_ci_mock
+          VITE_EMAILJS_TEMPLATE_ID: template_ci_mock
+          VITE_EMAILJS_PUBLIC_KEY: ci_mock_public_key
         run: npm run build
+      - name: Initial bundle budget
+        if: github.ref == 'refs/heads/feature/editorial-identity-hero'
+        run: node scripts/check-build.mjs
       - name: ESLint
         run: npm run lint
+      - name: Install preview browser
+        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wave-browser" --no-save --package-lock=false playwright@1.51.1
+          # Hosted Ubuntu already includes browser runtime libraries; avoid unrelated apt mirror failures.
+          "$RUNNER_TEMP/wave-browser/node_modules/.bin/playwright" install chromium
+      - name: Browser smoke test and capture 3D previews
+        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/wave-browser/node_modules/playwright/index.mjs
+          WESMIND_SMOKE_API: /__wesmind-smoke-api
+          CONTACT_SMOKE: 'true'
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/wave-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$GITHUB_REF" = 'refs/heads/feature/editorial-identity-hero' ]; then
+            node scripts/portfolio-functional-smoke.mjs
+          fi
+          node scripts/wave-browser-smoke.mjs
+      - name: Upload 3D preview screenshots
+        if: always() && (github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero')
+        uses: actions/upload-artifact@v4
+        with:
+          name: parametric-wave-preview
+          path: wave-screenshots/
+          if-no-files-found: ignore

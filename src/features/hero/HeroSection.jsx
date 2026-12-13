@@ -1,97 +1,35 @@
-import { Download, Terminal } from "lucide-react";
-import { motion } from "framer-motion";
-import { reveal } from "../shared/reveal";
+import { ArrowDown, ArrowUpRight, Download } from "lucide-react";
+import { useRef } from "react";
+import { useReducedMotion } from "framer-motion";
+import HeroPortrait from "./HeroPortrait";
+import usePointerTilt from "../../hooks/usePointerTilt";
 
 export default function HeroSection() {
+  const stage = useRef(null);
+  const reduced = useReducedMotion();
+  const { move, reset } = usePointerTilt(stage, reduced, {
+    xName: "--portrait-x", yName: "--portrait-y", xRange: 14, yRange: 8,
+  });
   return (
-        <section id="home" className="sw-hero sw-section">
-          <motion.div className="hero-copy" {...reveal}>
-            {/* <p className="eyebrow">BUILD · SOLVE · IMPROVE</p> */}
-            <h1>
-              Hi, I'm Sam Weslie
-              <br />
-              <span>Prabhakaran</span>
-            </h1>
-            <p className="hero-lead">
-              Software Engineer building scalable software products. Skilled in
-              both frontend and backend technologies, with writing clean and
-              scalable code.
-            </p>
-            <div className="hero-actions">
-              <a className="sw-btn primary liquid" href="#projects">
-                View my work <span>→</span>
-              </a>
-              <a className="sw-btn" href="/Sam_Resume.pdf" download>
-                <Download size={16} /> Download resume
-              </a>
-            </div>
-            <div className="hero-meta">
-              <div>
-                <strong>Java</strong>
-                <small>Backend</small>
-              </div>
-              <div>
-                <strong>React</strong>
-                <small>Frontend</small>
-              </div>
-              <div>
-                <strong>MySQL</strong>
-                <small>Database</small>
-              </div>
-              <div>
-                <strong>∞</strong>
-                <small>Always learning</small>
-              </div>
-            </div>
-            <div className="availability glass">
-              <i />
-              <div>
-                <b>Assistant System Engineer @ TCS</b>
-                <small>Chennai, Tamil Nadu.</small>
-              </div>
-            </div>
-          </motion.div>
-          <motion.div
-            className="dev-console"
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.15 }}
-          >
-            <div className="editor glass liquid-card">
-              <div className="window-bar">
-                <span />
-                <span />
-                <span />
-                <b>developer.js</b>
-              </div>
-              <pre>
-                <code>
-                  <em>// Ideas into Reality</em>
-                  {`\n`}const ASE = {"{"}
-                  {`\n`} name: <mark>"Sam Weslie Prabhakaran"</mark>,{`\n`}{" "}
-                  role: <mark>"Software Engineer"</mark>,{`\n`} focus: ["Java",
-                  "React", "DBMS"],{`\n`} principle:{" "}
-                  <mark>"Clean code. Real impact."</mark>
-                  {`\n`}
-                  {"}"};
-                </code>
-              </pre>
-            </div>
-            <div className="terminal glass liquid-card">
-              <div className="window-bar">
-                <Terminal size={14} />
-                <b>sam@portfolio:~</b>
-              </div>
-              <p>
-                <span>$</span> npm run dev
-              </p>
-              <p>✓ portfolio ready</p>
-              <p>✓ building · learning · shipping</p>
-              <p className="cursor">▌</p>
-            </div>
-            <div className="orb orb-a" />
-            <div className="orb orb-b" />
-          </motion.div>
-        </section>
+    <section id="home" className="sw-hero sw-section editorial-hero" aria-labelledby="hero-title">
+      <div className="editorial-stage" ref={stage} onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}>
+        <h1 id="hero-title" className="editorial-name" aria-label="Sam Weslie Prabhakaran">WESLIE<span>.</span></h1>
+        <HeroPortrait />
+        <div className="editorial-quote">
+          <p><span>Where words end,</span><span>my code begins</span><em>to tell the story.</em></p>
+        </div>
+        <div className="editorial-role"><p>Software<br/><em>Engineer.</em></p></div>
+        <div className="editorial-actions">
+          <a className="sw-btn primary" href="#projects">Explore my work <ArrowUpRight size={16} aria-hidden="true"/></a>
+          <button className="sw-btn editorial-ai" type="button" aria-haspopup="dialog" aria-controls="wesmind-dialog"
+            onClick={() => window.dispatchEvent(new Event("open-wesmind"))}>Meet WesMind <ArrowUpRight size={16} aria-hidden="true"/></button>
+        </div>
+      </div>
+      <div className="editorial-footer">
+        <a href="#about">Scroll to discover <ArrowDown size={15} aria-hidden="true"/></a>
+        <a href={import.meta.env.BASE_URL + "Sam_Resume.pdf"} download><Download size={14} aria-hidden="true"/> Resume</a>
+        <span>SAM WESLIE / PORTFOLIO</span>
+      </div>
+    </section>
   );
 }
