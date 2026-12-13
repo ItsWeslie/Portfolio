@@ -99,6 +99,16 @@ try {
   await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
   await page.waitForTimeout(350);
   await page.screenshot({path:"wave-screenshots/hero-dark.png"});
+  const editorialNav = page.locator(".editorial-nav");
+  assert.equal(await editorialNav.evaluate(el => el.classList.contains("is-scrolled")), false);
+  await editorialNav.getByRole("link", { name: "About", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector(".editorial-nav")?.classList.contains("is-scrolled") &&
+    document.querySelector('.sw-desktop-nav a[href="#about"]')?.getAttribute("aria-current") === "location");
+  await page.waitForTimeout(550);
+  await page.screenshot({path:"wave-screenshots/editorial-nav-scrolled.png"});
+  await editorialNav.getByRole("link", { name: "Sam Weslie Prabhakaran — Home" }).click();
+  await page.waitForFunction(() => window.scrollY <= 2 && !document.querySelector(".editorial-nav")?.classList.contains("is-scrolled"));
+
   await page.locator("#home").getByRole("button",{name:"Meet WesMind"}).click();
   await page.locator("#wesmind-dialog[open]").waitFor();
   await page.keyboard.press("Escape");
@@ -109,6 +119,24 @@ try {
   await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
   await page.waitForTimeout(350);
   await page.screenshot({path:"wave-screenshots/hero-mobile.png"});
+  const menu = page.locator("#sw-mobile-menu");
+  const menuToggle = page.getByRole("button", { name: "Open navigation menu" });
+  await menuToggle.click();
+  await menu.waitFor({state:"visible"});
+  assert.equal(await menuToggle.getAttribute("aria-expanded"), "true");
+  assert.equal(await menu.locator("nav a").count(), 7);
+  await menu.getByRole("button", {name:"Switch to light theme"}).click();
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  await page.waitForTimeout(650);
+  await page.screenshot({path:"wave-screenshots/editorial-mobile-menu.png"});
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("#sw-mobile-menu").open);
+  assert.equal(await menuToggle.getAttribute("aria-expanded"), "false");
+  await menuToggle.click();
+  await menu.getByRole("link", {name:"Projects",exact:true}).click();
+  await page.waitForFunction(() => !document.querySelector("#sw-mobile-menu").open && location.hash === "#projects");
+  console.log("PASS: editorial navbar scroll, section links, mobile dialog and theme switch.");
+
   assert.deepEqual(errors,[]);
   console.log("PASS: portrait asset, hero actions, theme switching, centered portrait and mobile layout.");
 } finally {
