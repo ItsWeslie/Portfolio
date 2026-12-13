@@ -122,3 +122,11 @@
   #contact .contact-links a:hover .contact-link-arrow { transform: none; }
   .contact-send-spinner { animation: none; }
 }
+
+@media (min-width: 621px) and (max-width: 900px) {
+  .contact-letter-stage { width: min(100%, 640px); margin-inline: auto; }
+}
+@media (max-width: 360px) {
+  #contact .contact-letter { padding: 18px; }
+  .contact-letter-success { min-height: 360px; padding: 18px; }
+}
