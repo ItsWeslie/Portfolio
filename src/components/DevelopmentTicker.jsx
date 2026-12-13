@@ -1,3 +1,4 @@
+/* global __PORTFOLIO_SHOW_NOTICE__ */
 import { useState } from "react";
 import { X } from "lucide-react";
 import "../development-ticker.css";
@@ -6,6 +7,7 @@ const DISMISS_KEY = "portfolio-status-dismissed";
 
 export default function DevelopmentTicker() {
   const [visible, setVisible] = useState(() => {
+    if (!__PORTFOLIO_SHOW_NOTICE__) return false;
     try { return sessionStorage.getItem(DISMISS_KEY) !== "true"; }
     catch { return true; }
   });

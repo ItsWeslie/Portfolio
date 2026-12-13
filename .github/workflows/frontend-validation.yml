@@ -29,6 +29,19 @@ jobs:
         run: npm ci
       - name: Regression tests
         run: npm test
+      - name: Isolated production-mode build verification
+        if: github.ref == 'refs/heads/feature/editorial-identity-hero'
+        env:
+          VERCEL_ENV: production
+          VITE_SITE_URL: https://portfolio-mu-dun-70.vercel.app/
+          VITE_WESMIND_API_URL: https://wesmind.example.invalid/chat
+          VITE_EMAILJS_SERVICE_ID: service_release_check
+          VITE_EMAILJS_TEMPLATE_ID: template_release_check
+          VITE_EMAILJS_PUBLIC_KEY: release_check_public_key
+        run: |
+          npm run build -- --outDir "$RUNNER_TEMP/portfolio-release-check"
+          node scripts/check-build.mjs "$RUNNER_TEMP/portfolio-release-check" --expect-indexable
+          rm -rf "$RUNNER_TEMP/portfolio-release-check"
       - name: Production build
         env:
           # CI preview only: the browser intercepts this endpoint, never the live API.

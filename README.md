@@ -13,3 +13,7 @@ The share image reuses the existing hero portrait at `public/social-portrait-v1.
 After production deployment, validate the HTML source, robots.txt, sitemap.xml and image URL; submit the sitemap in Search Console. Live indexing and sharing-card caching are external to the application.
 
 Run `npm test` and `npm run build` for validation.
+
+## Production release
+
+See [.env.example](.env.example) for public frontend settings and [the release checklist](docs/RELEASE.md) for deployment, live service validation and rollback. Production-mode builds validate required settings and reject the dedicated CI mocks. The development notice is hidden in production by default and can be restored with `VITE_SHOW_DEVELOPMENT_NOTICE=true`.
