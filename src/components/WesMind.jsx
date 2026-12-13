@@ -23,6 +23,8 @@ export default function WesMind({ open = true, onClose = () => {} }) {
   const [replyPulse, setReplyPulse] = useState(0);
   const dialogRef = useRef(null);
   const chatRef = useRef(null);
+  const composerRef = useRef(null);
+  const triggerRef = useRef(null);
   const requestRef = useRef(null);
   const reduceMotion = useReducedMotion();
   const apiUrl = import.meta.env.VITE_WESMIND_API_URL;
@@ -33,6 +35,7 @@ export default function WesMind({ open = true, onClose = () => {} }) {
     if (open) {
       if (!dialog.open) {
         const trigger = document.activeElement;
+        triggerRef.current = trigger;
         const orb = trigger?.querySelector?.(".wes-orb");
         dialog.dataset.origin = orb && trigger.closest(".wes-float") ? "launcher" : orb && trigger.closest(".editorial-nav") ? "navigation" : "default";
         dialog.dataset.state = "open";
@@ -115,6 +118,7 @@ export default function WesMind({ open = true, onClose = () => {} }) {
     if (!open || !question || requestRef.current) return;
     setMessages((previous) => [...previous, { sender: "user", text: question }]);
     setMessage("");
+    composerRef.current?.focus({ preventScroll: true });
     void requestAnswer(question);
   };
 
@@ -124,6 +128,12 @@ export default function WesMind({ open = true, onClose = () => {} }) {
       id="wesmind-dialog"
       className="wes-panel"
       aria-labelledby="wesmind-title"
+      aria-describedby="wesmind-description"
+      onClose={() => {
+        const trigger = triggerRef.current;
+        if (trigger instanceof HTMLElement && trigger.isConnected && trigger.getClientRects().length) trigger.focus({ preventScroll: true });
+        else document.querySelector(".wes-float")?.focus({ preventScroll: true });
+      }}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -137,13 +147,13 @@ export default function WesMind({ open = true, onClose = () => {} }) {
           <WesMindOrb size="small" thinking={typing} error={Boolean(error)} pulse={replyPulse} />
           <div>
             <h2 id="wesmind-title">WesMind<span>.</span></h2>
-            <p>Portfolio intelligence</p>
+            <p id="wesmind-description">Portfolio intelligence</p>
           </div>
         </div>
         <div className="wes-head-actions">
           <Button type="button" variant="ghost" size="icon-lg" className="wes-close"
             disabled={typing || !messages.length} aria-label="Clear conversation" title="Clear conversation"
-            onClick={() => { setMessages([]); setMessage(""); setError(null); setReplyPulse(0); chatRef.current?.scrollTo({ top: 0 }); }}>
+            onClick={() => { setMessages([]); setMessage(""); setError(null); setReplyPulse(0); composerRef.current?.focus({ preventScroll: true }); chatRef.current?.scrollTo({ top: 0 }); }}>
             <MessageSquarePlus size={20} aria-hidden="true" />
           </Button>
           <Button type="button" variant="outline" size="icon-lg" className="wes-close" onClick={onClose} aria-label="Close WesMind">
@@ -187,7 +197,7 @@ export default function WesMind({ open = true, onClose = () => {} }) {
           <div className="wes-error">
             <p role="alert">{error.text}</p>
             {apiUrl?.trim() && (
-              <Button variant="ghost" type="button" className="wes-retry" disabled={typing} onClick={() => void requestAnswer(error.question)}>
+              <Button variant="ghost" type="button" className="wes-retry" disabled={typing} onClick={() => { composerRef.current?.focus({ preventScroll: true }); void requestAnswer(error.question); }}>
                 <RotateCcw size={15} aria-hidden="true" /> Retry
               </Button>
             )}
@@ -195,11 +205,12 @@ export default function WesMind({ open = true, onClose = () => {} }) {
         )}
       </div>
 
-      <form className="wes-composer" onSubmit={(event) => {
+      <form aria-label="Ask WesMind a question" className="wes-composer" onSubmit={(event) => {
         event.preventDefault();
         send(message);
       }}>
         <Input
+          ref={composerRef}
           type="text"
           value={message}
           onChange={(event) => setMessage(event.target.value)}

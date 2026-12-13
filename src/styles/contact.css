@@ -67,7 +67,7 @@
   padding: 6px 0; background: transparent; box-shadow: none;
   font: 400 16px/1.6 var(--font-display); color: var(--text);
 }
-#contact .contact-letter input::placeholder, #contact .contact-letter textarea::placeholder { color: var(--muted); opacity: .8; }
+#contact .contact-letter input::placeholder, #contact .contact-letter textarea::placeholder { color: var(--muted); opacity: 1; }
 #contact .contact-letter :is(input, textarea):focus {
   border-color: var(--gold-ink);
   outline: none;
@@ -130,3 +130,5 @@
   #contact .contact-letter { padding: 18px; }
   .contact-letter-success { min-height: 360px; padding: 18px; }
 }
+
+.contact-form-error { margin: 0; font-size: var(--text-control); color: var(--accent); line-height: 1.5; }

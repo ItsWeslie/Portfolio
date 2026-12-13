@@ -13,6 +13,7 @@ export default function ContactSection() {
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [formError, setFormError] = useState("");
   const submitting = useRef(false);
   const successHeading = useRef(null);
   const nameInput = useRef(null);
@@ -32,9 +33,10 @@ export default function ContactSection() {
     if (submitting.current) return;
     const payload = { name: form.name.trim(), email: form.email.trim(), message: form.message.trim() };
     if (!payload.name || !payload.email || !payload.message) {
-      toast.error("Please complete all three fields.");
+      setFormError("Please complete all three fields.");
       return;
     }
+    setFormError("");
     submitting.current = true;
     setLoading(true);
     try {
@@ -43,7 +45,7 @@ export default function ContactSection() {
       setForm(initialForm);
       setSent(true);
     } catch {
-      toast.error("Unable to send. Please try again.");
+      setFormError("Unable to send. Please try again.");
     } finally {
       submitting.current = false;
       setLoading(false);
@@ -88,7 +90,7 @@ export default function ContactSection() {
             <Button type="button" variant="outline" onClick={() => { restoreFocus.current = true; setSent(false); }}>Write another letter <ArrowUpRight aria-hidden="true" /></Button>
           </motion.div>
         ) : (
-          <form className="contact-form contact-letter" onSubmit={submit} aria-labelledby="contact-form-title" aria-busy={loading}>
+          <form className="contact-form contact-letter" onSubmit={submit} aria-labelledby="contact-form-title" aria-describedby={formError ? "contact-form-error" : undefined} aria-busy={loading}>
             <div className="contact-letter-top">
               <span>TO: SAM WESLIE</span>
               <span className="contact-stamp" aria-hidden="true">W.</span>
@@ -110,12 +112,14 @@ export default function ContactSection() {
                 value={form.message} onChange={(event) => setForm({ ...form, message: event.target.value })} />
             </label>
             <span className="contact-wax-seal" aria-hidden="true">W</span>
+            {formError && <p id="contact-form-error" className="contact-form-error" role="alert">{formError}</p>}
             <Button className="contact-send" type="submit" disabled={loading}>
               {loading ? "Sending your letter..." : "Seal & send letter"}
               {loading ? <LoaderCircle className="contact-send-spinner" aria-hidden="true" /> : <ArrowUpRight aria-hidden="true" />}
             </Button>
           </form>
         )}
+        <span className="sr-only" role="status">{loading ? "Sending your letter. Please wait." : sent ? "Your letter was sent successfully." : ""}</span>
       </motion.div>
     </section>
   );

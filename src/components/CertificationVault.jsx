@@ -164,7 +164,7 @@ export default function CertificationVault({ certifications = localCertification
             )}
           </div>
 
-          <div id="certificate-preview" ref={previewRef} className="cert-preview">
+          <div id="certificate-preview" ref={previewRef} className="cert-preview" aria-live="polite" aria-atomic="true">
             <motion.article
               key={selected.id}
               initial={reduceMotion ? false : { opacity: 0, y: 6 }}
@@ -200,21 +200,22 @@ export default function CertificationVault({ certifications = localCertification
       <dialog
         ref={dialogRef}
         className="cert-lightbox"
-        aria-label="Full certificate preview"
+        aria-labelledby={selected ? "cert-lightbox-title" : undefined}
+        aria-label={selected ? undefined : "Full certificate preview"}
         onClick={(event) => { if (event.target === event.currentTarget) closeCertificate(); }}
       >
         {selected && (
           <div className="cert-lightbox-content">
             <div className="cert-lightbox-heading">
               <div>
-                <strong>{selected.title}</strong>
+                <strong id="cert-lightbox-title">{selected.title}</strong>
                 <p>{selected.issuer} · {selected.year}</p>
               </div>
               <Button variant="outline" size="icon-lg" type="button" className="cert-lightbox-close" onClick={closeCertificate} aria-label="Close certificate">
                 <X size={21} aria-hidden="true" />
               </Button>
             </div>
-            <img src={selected.document} alt={`${selected.title} full certificate`} loading="lazy" />
+            <img src={selected.document} alt={`${selected.title} certificate, issued by ${selected.issuer} in ${selected.year}`} loading="lazy" decoding="async" />
           </div>
         )}
       </dialog>

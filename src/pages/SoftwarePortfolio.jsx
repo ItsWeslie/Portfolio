@@ -14,8 +14,9 @@ import Footer from "../features/footer/Footer";
 export default function SoftwarePortfolio() {
   return (
     <div className="sw-shell">
+      <a className="sw-skip-link" href="#main-content" onClick={() => document.getElementById("main-content")?.focus({ preventScroll: true })}>Skip to main content</a>
       <Navbar />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <HeroSection />
         <AboutSection />
         <ProjectsSection />

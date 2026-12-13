@@ -130,6 +130,7 @@ export default function ProjectRepositoryExplorer({ projects = fallbackProjects 
   function deckKeyDown(event) {
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
+      event.currentTarget.focus({ preventScroll: true });
       step(event.key === "ArrowLeft" ? -1 : 1);
     }
   }
@@ -141,7 +142,7 @@ export default function ProjectRepositoryExplorer({ projects = fallbackProjects 
         whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: reduceMotion ? 0 : 0.6 }}>
         <p className="eyebrow">02 / SELECTED WORK</p>
-        <h2>Ideas brought <em>to life.</em></h2>
+        <h2 id="projects-heading">Ideas brought <em>to life.</em></h2>
         <p className="section-copy">A collection of applications I've built and explored.</p>
       </motion.header>
 
@@ -194,7 +195,7 @@ export default function ProjectRepositoryExplorer({ projects = fallbackProjects 
                   <Button type="button" variant="outline" className="deck-card"
                     aria-label={(front ? "Explore " : "Select ") + project.title}
                     aria-pressed={front} aria-hidden={hidden || undefined} tabIndex={hidden ? -1 : 0}
-                    aria-controls="project-detail"
+                    aria-expanded={front ? detailsOpen : undefined} aria-controls={front ? "project-detail" : undefined}
                     onClick={() => front ? setDetailsOpen(value => !value) : selectProject(project.id)}>
                     <span className="deck-picture">{!hidden && <ProjectImage project={project} priority={front ? "auto" : "low"} />}</span>
                     <span className="deck-card-number">{number(projects.indexOf(project) + 1)} / {project.featured ? "FEATURED" : project.category}</span>
@@ -220,7 +221,7 @@ export default function ProjectRepositoryExplorer({ projects = fallbackProjects 
             <Button type="button" variant="outline" size="icon-lg" className="deck-arrow"
               aria-label="Next project" disabled={total < 2} onClick={() => step(1)}><ArrowRight /></Button>
           </div>
-          <div className="deck-progress"><span>{number(activeIndex + 1)} / {number(total)}</span>
+          <div className="deck-progress"><span aria-hidden="true">{number(activeIndex + 1)} / {number(total)}</span><span className="sr-only" role="status">Project {activeIndex + 1} of {total}: {selected.title}</span>
             <span className="deck-hint">DRAG OR SWIPE TO EXPLORE</span></div>
 
           <motion.article key={selected.id} className="deck-summary"

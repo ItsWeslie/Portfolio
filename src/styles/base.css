@@ -69,3 +69,20 @@ body {
 
 /* Keep the page behind native modal dialogs from scrolling. */
 html:has(.wes-panel[open], .cert-lightbox[open]) { overflow: hidden; }
+
+/* Visible only when navigating with the keyboard. */
+.sw-shell .sw-skip-link {
+  position: fixed; z-index: 150; top: calc(8px + var(--notice-height, 0px)); left: 12px;
+  padding: 12px 18px; border-radius: var(--radius-control);
+  color: var(--on-accent); background: var(--accent);
+  transform: translateY(-200%); opacity: 0; pointer-events: none;
+}
+.sw-shell .sw-skip-link:focus { transform: none; opacity: 1; pointer-events: auto; }
+#main-content:focus, .sw-section[tabindex="-1"]:focus { outline: none; }
+.sw-shell :is(.deck-card, .deck-dot):focus-visible { outline-offset: -4px; }
+@media (forced-colors: active) {
+  .sw-shell .sw-skip-link { border: 1px solid ButtonText; }
+  .sw-shell :is(a,button,input,textarea,select):focus-visible,
+  .wes-panel :is(button,input):focus-visible { outline: 2px solid Highlight; }
+  #contact .contact-letter :is(input,textarea):focus-visible { border-bottom: 2px solid Highlight; }
+}

@@ -15,6 +15,7 @@ export default function Navbar() {
   const navRef = useRef(null);
   const menuRef = useRef(null);
   const menuToggleRef = useRef(null);
+  const menuDestination = useRef(null);
 
   useEffect(() => {
     let frame = 0;
@@ -58,10 +59,16 @@ export default function Navbar() {
     setMenuOpen(false);
   };
   const openMenu = () => {
+    menuDestination.current = null;
     if (!menuRef.current?.open) menuRef.current?.showModal();
     setMenuOpen(true);
   };
+  const navigateFromMenu = (event) => {
+    menuDestination.current = event.currentTarget.hash.slice(1);
+    closeMenu();
+  };
   const openWesMind = () => {
+    if (menuRef.current?.open) menuDestination.current = "wesmind-dialog";
     closeMenu();
     window.dispatchEvent(new Event("open-wesmind"));
   };
@@ -97,12 +104,22 @@ export default function Navbar() {
       <dialog ref={menuRef} id="sw-mobile-menu" className="sw-mobile-menu"
         aria-labelledby="sw-menu-title" onClose={() => {
           setMenuOpen(false);
-          if (window.matchMedia("(max-width: 1120px)").matches && !document.querySelector("#wesmind-dialog[open]")) {
-            menuToggleRef.current?.focus({ preventScroll: true });
+          const destination = menuDestination.current;
+          menuDestination.current = null;
+          if (destination === "wesmind-dialog" || document.querySelector("#wesmind-dialog[open]")) return;
+          if (destination) {
+            const section = document.getElementById(destination);
+            if (section) {
+              section.setAttribute("tabindex", "-1");
+              section.focus({ preventScroll: true });
+              return;
+            }
           }
+          if (window.matchMedia("(max-width: 1120px)").matches) menuToggleRef.current?.focus({ preventScroll: true });
+          else navRef.current?.querySelector(".sw-brand")?.focus({ preventScroll: true });
         }}>
         <div className="editorial-menu-top">
-          <a className="sw-brand" href="#home" aria-label="Sam Weslie Prabhakaran — Home" onClick={closeMenu}>weslie<span>.</span></a>
+          <a className="sw-brand" href="#home" aria-label="Sam Weslie Prabhakaran — Home" onClick={navigateFromMenu}>weslie<span>.</span></a>
           <div className="sw-nav-actions">
             <button type="button" className="theme-toggle" aria-label={themeLabel} onClick={toggleTheme}>{themeIcon}</button>
             <button type="button" className="sw-mobile-menu-toggle editorial-menu-close" aria-label="Close navigation menu" onClick={closeMenu}><X size={23} aria-hidden="true"/></button>
@@ -113,7 +130,7 @@ export default function Navbar() {
           <nav aria-label="Mobile navigation">
             {navigationItems.map((item, index) => (
               <a key={item} href={`#${item.toLowerCase()}`} style={{ "--menu-index": index }}
-                aria-current={activeSection === item.toLowerCase() ? "location" : undefined} onClick={closeMenu}>
+                aria-current={activeSection === item.toLowerCase() ? "location" : undefined} onClick={navigateFromMenu}>
                 <span className="editorial-menu-number" aria-hidden="true">{String(index+1).padStart(2,"0")}</span>
                 <span>{item}</span><ArrowUpRight size={20} aria-hidden="true"/>
               </a>

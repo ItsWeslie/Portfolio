@@ -11,7 +11,7 @@ export default function EducationSection() {
   const selected = education.find((record) => record.id === activeId) ?? education[0];
 
   return (
-    <section id="education" className="sw-section sw-block education-section">
+    <section id="education" className="sw-section sw-block education-section" aria-labelledby="education-heading">
       <motion.div
         className="education-intro"
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
@@ -20,7 +20,7 @@ export default function EducationSection() {
         transition={{ duration: reduceMotion ? 0 : 0.4 }}
       >
         <p className="eyebrow">04 / EDUCATION</p>
-        <h2>Academic <em>background.</em></h2>
+        <h2 id="education-heading">Academic <em>background.</em></h2>
         <p className="section-copy">
           My qualifications and the subjects that shaped my foundation in software engineering.
         </p>
@@ -48,7 +48,7 @@ export default function EducationSection() {
           ))}
         </div>
         {selected && (
-          <div id="academic-record" className="academic-record">
+          <div id="academic-record" className="academic-record" aria-live="polite" aria-atomic="true">
             <motion.article
               key={selected.id}
               initial={reduceMotion ? false : { opacity: 0, y: 6 }}
