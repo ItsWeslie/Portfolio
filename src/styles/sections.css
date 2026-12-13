@@ -1,6 +1,5 @@
 .sw-block {
   padding: var(--section-space) 0;
-  border-top: 1px solid var(--line);
 }
 
 .sw-block h2,
