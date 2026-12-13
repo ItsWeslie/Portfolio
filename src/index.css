@@ -1,14 +1,26 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "tw-animate-css";
 
-@import "swiper/css";
-@import "swiper/css/navigation";
-@import "swiper/css/pagination";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/playfair-display";
 @import "@fontsource-variable/playfair-display/wght-italic.css";
 @import "@fontsource-variable/jetbrains-mono";
+
+/* Only the current portfolio, shared controls and the standalone lab are shipped. */
+@source "./App.jsx";
+@source "./pages/SoftwarePortfolio.jsx";
+@source "./features";
+@source "./components/ui";
+@source "./components/magicui";
+@source "./components/three";
+@source "./components/AboutAvatar.jsx";
+@source "./components/CertificationVault.jsx";
+@source "./components/ProjectRepositoryExplorer.jsx";
+@source "./components/WesMind.jsx";
+@source "./components/DevelopmentTicker.jsx";
+@source "./components/WelcomeTextReveal.jsx";
+@source "./components/ShapeMorphReveal.jsx";
 
 html {
   scroll-behavior: smooth;
@@ -16,19 +28,6 @@ html {
 
 .my-a{
   @apply font-poppins font-light hover:underline 
-}
-
-.swiper-button-next,
-.swiper-button-prev {
-  color: black !important;
-}
-
-.swiper-pagination-bullet {
-  background: black !important;
-}
-
-.swiper-pagination-bullet-active {
-  background: black !important;
 }
 
 .my-form{
