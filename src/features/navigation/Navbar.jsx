@@ -28,6 +28,8 @@ export default function Navbar() {
             className="wes-nav-button"
             onClick={() => window.dispatchEvent(new Event("open-wesmind"))}
             aria-label="Open WesMind"
+            aria-haspopup="dialog"
+            aria-controls="wesmind-dialog"
           >
             <span className="wes-nav-mark">
               <b>W</b>

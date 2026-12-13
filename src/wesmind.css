@@ -1,4 +1,226 @@
-.wes-backdrop{position:fixed;inset:0;z-index:90;border:0;background:rgba(0,8,7,.32);backdrop-filter:blur(5px)}.wes-panel{--wm-text:#ecfffa;--wm-muted:#9db9b3;--wm-accent:#43f5c2;--wm-line:rgba(105,201,178,.22);position:fixed;z-index:100;top:14px;right:14px;bottom:14px;width:min(410px,calc(100vw - 28px));display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(67,245,194,.3);border-radius:20px;background:linear-gradient(150deg,rgba(7,31,28,.96),rgba(4,19,19,.98));box-shadow:-22px 24px 80px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.05);color:var(--wm-text)!important}.wes-panel,.wes-panel *{box-sizing:border-box}.wes-panel button,.wes-panel input{font-family:inherit}.wes-head{height:76px;flex:none;padding:0 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--wm-line);color:var(--wm-text)}.wes-head>div:first-child{display:flex;align-items:center;gap:11px}.wes-head span b,.wes-head span small{display:block}.wes-head span b{font-size:15px;line-height:1.1;color:var(--wm-text)!important}.wes-head span small{font-size:9px;color:var(--wm-muted)!important;margin-top:4px}.wes-head-actions{display:flex;align-items:center;gap:8px}.wes-online{display:flex;align-items:center;gap:6px;padding:6px 9px;border-radius:99px;background:rgba(67,245,194,.06);font-size:9px;color:#bce2d8!important}.wes-online i{width:6px;height:6px;border-radius:50%;background:var(--wm-accent);box-shadow:0 0 9px var(--wm-accent)}.wes-head-actions>button{width:32px;height:32px;border:1px solid var(--wm-line);border-radius:9px;background:rgba(255,255,255,.025);color:var(--wm-text)!important;display:grid;place-items:center;cursor:pointer}.wes-head-actions>button svg{width:15px}.wes-logo{width:40px;height:40px;display:grid;place-items:center;position:relative;color:var(--wm-accent)}.wes-logo b{font-size:34px;line-height:1;font-weight:950;letter-spacing:-.16em;transform:translateX(-1px);color:var(--wm-accent)!important}.wes-logo svg{position:absolute;width:11px;height:11px;right:0;top:0;fill:var(--wm-accent);stroke:var(--wm-accent);animation:wesSpark 2.5s ease-in-out infinite}@keyframes wesSpark{50%{transform:scale(1.18) rotate(18deg);filter:drop-shadow(0 0 6px var(--wm-accent))}}.wes-tabs{height:43px;flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--wm-line);padding:0 13px}.wes-tabs button{position:relative;border:0;background:transparent;color:var(--wm-muted)!important;font-size:9px;cursor:pointer}.wes-tabs button.active{color:var(--wm-accent)!important;font-weight:750}.wes-tabs button.active:after{content:"";position:absolute;left:29%;right:29%;bottom:-1px;height:2px;background:var(--wm-accent);box-shadow:0 0 8px rgba(67,245,194,.5)}.wes-chat{flex:1;overflow:auto;padding:17px 17px 14px;display:flex;flex-direction:column;gap:9px;scrollbar-width:thin;scrollbar-color:var(--wm-line) transparent;color:var(--wm-text)}.wes-welcome{border:1px solid var(--wm-line);border-radius:12px;padding:15px 16px;background:linear-gradient(135deg,rgba(255,255,255,.045),rgba(255,255,255,.015));font-size:11px;line-height:1.55;color:var(--wm-text)!important}.wes-welcome b{font-size:12px;color:var(--wm-text)!important}.wes-welcome p{margin:5px 0 0;color:#c9ddd8!important}.wes-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wes-cards>button{min-height:92px;border:1px solid var(--wm-line);border-radius:11px;background:linear-gradient(135deg,rgba(67,245,194,.055),rgba(255,255,255,.015));color:var(--wm-text)!important;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px;padding:11px;text-align:left;position:relative;cursor:pointer;transition:.2s}.wes-cards>button:hover{border-color:rgba(67,245,194,.7);background:rgba(67,245,194,.075);transform:translateY(-2px)}.wes-card-icon{width:30px;height:30px;border-radius:8px;border:1px solid rgba(67,245,194,.25);background:rgba(67,245,194,.055);display:grid;place-items:center;color:var(--wm-accent)!important}.wes-card-icon svg{width:15px}.wes-cards b,.wes-cards small{display:block}.wes-cards b{font-size:10px;color:var(--wm-text)!important}.wes-cards small{font-size:8px;line-height:1.4;color:var(--wm-muted)!important;margin-top:2px}.wes-cards strong{position:absolute;right:10px;top:11px;font-size:14px;color:var(--wm-accent)!important;font-weight:400}.wes-chips{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}.wes-chips button{min-height:34px;border:1px solid var(--wm-line);border-radius:9px;background:rgba(255,255,255,.018);color:#d6e8e3!important;padding:0 9px;font-size:8px;display:flex;align-items:center;justify-content:space-between;gap:4px;text-align:left;cursor:pointer}.wes-chips span{color:var(--wm-accent)!important;font-size:12px}.wes-message{max-width:88%;padding:11px 12px;border:1px solid var(--wm-line);border-radius:12px;font-size:10px;line-height:1.6;white-space:pre-wrap;color:var(--wm-text)!important}.wes-message.bot{align-self:flex-start;background:rgba(255,255,255,.035);border-top-left-radius:4px}.wes-message.user{align-self:flex-end;background:rgba(67,245,194,.09);border-color:rgba(67,245,194,.27);border-top-right-radius:4px}.wes-typing{display:flex;gap:5px;width:max-content}.wes-typing i{width:5px;height:5px;border-radius:50%;background:var(--wm-accent);animation:wesDot .9s infinite alternate}.wes-typing i:nth-child(2){animation-delay:.18s}.wes-typing i:nth-child(3){animation-delay:.36s}@keyframes wesDot{to{transform:translateY(-5px);opacity:.4}}.wes-composer{flex:none;margin:0 13px 8px;height:50px;border:1px solid rgba(67,245,194,.27);border-radius:11px;display:flex;align-items:center;background:rgba(5,26,24,.82);overflow:hidden}.wes-attach{width:40px;height:100%;display:grid;place-items:center;border-right:1px solid var(--wm-line);color:#cce0db!important}.wes-attach svg{width:14px}.wes-composer input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:var(--wm-text)!important;padding:0 12px;font:inherit;font-size:10px}.wes-composer input::placeholder{color:#789a92!important}.wes-composer button{width:38px;height:38px;margin-right:5px;border:0;border-radius:8px;background:var(--wm-accent);color:#032219!important;display:grid;place-items:center;cursor:pointer;box-shadow:0 0 18px rgba(67,245,194,.17)}.wes-composer button svg{width:15px}.wes-panel footer{text-align:center;padding:0 10px 11px;font-size:7px;color:#77948d!important}.wes-panel footer i{display:inline-block;height:8px;width:1px;background:#66847d;margin:0 7px;vertical-align:middle}
-/* WesMind launchers deliberately inherit the portfolio theme instead of using a separate neon palette. */
-.wes-float{position:fixed;right:24px;bottom:24px;z-index:70;width:52px;height:52px;padding:0;border-radius:14px;border:1px solid var(--line);background:var(--surface);backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);color:var(--accent);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);transition:transform .22s,border-color .22s,background .22s}.wes-float:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--surface2) 72%,transparent)}.wes-float .wes-logo{width:35px;height:35px;--wm-accent:var(--accent)}.wes-float .wes-logo b{font-size:27px;color:var(--accent)!important;text-shadow:none}.wes-float .wes-logo svg{width:9px;height:9px;right:1px;top:1px;fill:var(--accent);stroke:var(--accent)}.wes-float-label{position:absolute;right:0;bottom:60px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--text);box-shadow:var(--shadow);font-size:9px;white-space:nowrap;opacity:0;transform:translateY(4px);transition:.18s;pointer-events:none}.wes-float:hover .wes-float-label{opacity:1;transform:none}.wes-nav-button{height:34px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface2) 50%,transparent);color:var(--text)!important;font-size:10px;font-weight:700;cursor:pointer;box-shadow:none;transition:border-color .2s,background .2s,color .2s}.wes-nav-button:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--surface));color:var(--accent)!important}.wes-nav-mark{width:21px;height:21px;position:relative;display:grid;place-items:center;color:var(--accent)}.wes-nav-mark b{font-size:17px;line-height:1;font-weight:900;letter-spacing:-.14em;color:var(--accent)!important}.wes-nav-mark svg{position:absolute;width:6px;height:6px;right:0;top:0;fill:var(--accent);stroke:var(--accent)}
-@media(max-width:980px){.wes-nav-button{width:34px;padding:0;justify-content:center}.wes-nav-button>span:last-child{display:none}}@media(max-width:620px){.wes-panel{inset:7px;width:auto;border-radius:18px}.wes-head{height:70px;padding:0 13px}.wes-online{display:none}.wes-tabs{padding:0 6px}.wes-chat{padding:13px 11px}.wes-cards{grid-template-columns:1fr}.wes-cards>button{min-height:67px}.wes-chips{grid-template-columns:1fr}.wes-composer{margin:0 8px 7px}.wes-float{width:48px;height:48px;right:16px;bottom:16px;border-radius:13px}.wes-float .wes-logo{width:32px;height:32px}.wes-float .wes-logo b{font-size:25px}}
+/* WesMind shares the portfolio's existing light and dark design tokens. */
+.wes-panel {
+  position: fixed;
+  inset: 14px 14px 14px auto;
+  width: min(440px, calc(100% - 28px));
+  max-width: none;
+  max-height: none;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface2);
+  color: var(--text);
+  font-family: var(--font-body);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.wes-panel[open] {
+  display: flex;
+  flex-direction: column;
+  animation: wes-enter .28s ease-out both;
+}
+
+.wes-panel::backdrop { background: rgba(0, 10, 5, .44); }
+@keyframes wes-enter {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.wes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.wes-brand { display: flex; align-items: center; gap: 12px; }
+.wes-brand h2 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -.03em; }
+.wes-brand p { margin: 4px 0 0; color: var(--muted); font-size: var(--text-label); }
+
+.wes-logo {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+.wes-logo b { font-size: 32px; line-height: 1; font-weight: 850; letter-spacing: -.14em; transform: translateX(-2px); }
+.wes-logo svg { position: absolute; width: 10px; height: 10px; top: 1px; right: 0; fill: var(--accent); stroke: var(--accent); }
+
+.wes-close {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.wes-close:hover { color: var(--accent); border-color: var(--accent); }
+
+.wes-chat {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 20px;
+}
+
+.wes-welcome { padding-top: 12px; }
+.wes-welcome h3 { margin: 0; font-size: 28px; font-weight: 650; line-height: 1.15; letter-spacing: -.035em; }
+.wes-welcome > p { color: var(--muted); font-size: 14px; line-height: 1.65; margin: 12px 0 26px; }
+
+.wes-prompts { border-top: 1px solid var(--line); }
+.wes-prompts button {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.wes-prompts button svg { flex: none; color: var(--accent); }
+.wes-prompts button:hover { color: var(--accent); }
+
+.wes-transcript { display: flex; flex-direction: column; gap: 22px; }
+.wes-message { min-width: 0; max-width: 100%; }
+.wes-message-author { display: block; margin-bottom: 6px; font-size: var(--text-label); font-weight: 600; color: var(--muted); }
+.wes-message p { margin: 0; font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wes-message.user { align-self: flex-end; max-width: 90%; padding: 12px 15px; border-radius: 12px 12px 4px 12px; background: color-mix(in srgb, var(--accent) 8%, var(--bg)); border: 1px solid var(--line); }
+.wes-message.bot { align-self: stretch; }
+.wes-message.bot .wes-message-author { color: var(--accent); }
+
+.wes-thinking { margin: 18px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.wes-error { margin-top: 18px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.wes-error p { margin: 0; font-size: 14px; line-height: 1.6; }
+.wes-retry { margin-top: 8px; min-height: 36px; padding: 4px 0; display: inline-flex; align-items: center; gap: 8px; border: 0; color: var(--accent); background: transparent; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+.wes-composer {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-height: 56px;
+  padding: 6px;
+  margin: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.wes-composer input {
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.wes-composer input::placeholder { color: var(--muted); }
+.wes-composer button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+.wes-composer button:disabled, .wes-retry:disabled, .wes-prompts button:disabled { opacity: .5; cursor: not-allowed; }
+.wes-panel footer { flex: none; padding: 12px 20px 16px; text-align: center; font-size: var(--text-label); color: var(--muted); }
+
+/* Existing launchers retain the W mark and the portfolio theme. */
+.wes-float {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 70;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface2);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.wes-float:hover { border-color: var(--accent); }
+.wes-float .wes-logo { width: 35px; height: 35px; }
+.wes-float .wes-logo b { font-size: 27px; }
+.wes-float .wes-logo svg { width: 9px; height: 9px; }
+.wes-float-label {
+  position: absolute;
+  right: 0;
+  bottom: 60px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: var(--text-label);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.wes-float:hover .wes-float-label, .wes-float:focus-visible .wes-float-label { opacity: 1; }
+.wes-nav-button {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wes-nav-button:hover { border-color: var(--accent); color: var(--accent); }
+.wes-nav-mark { width: 21px; height: 21px; position: relative; display: grid; place-items: center; color: var(--accent); }
+.wes-nav-mark b { font-size: 17px; line-height: 1; font-weight: 900; letter-spacing: -.14em; }
+.wes-nav-mark svg { position: absolute; width: 6px; height: 6px; right: 0; top: 0; fill: var(--accent); stroke: var(--accent); }
+
+@media (max-width: 980px) {
+  .wes-nav-button { width: 34px; padding: 0; justify-content: center; }
+  .wes-nav-button > span:last-child { display: none; }
+}
+@media (max-width: 620px) {
+  .wes-panel { inset: 7px; width: auto; border-radius: 14px; }
+  .wes-head { padding: 12px 16px; }
+  .wes-chat { padding: 18px 16px; }
+  .wes-composer { margin-inline: 12px; }
+  .wes-panel footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .wes-float { width: 48px; height: 48px; right: 16px; bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .wes-panel[open] { animation: none; } }

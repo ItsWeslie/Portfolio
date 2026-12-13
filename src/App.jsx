@@ -91,16 +91,18 @@ function App() {
       <Toaster position="bottom-right" richColors />
       <DevelopmentTicker />
       <SoftwarePortfolio />
-      {!wesMindOpen && (
-        <button
-          className="wes-float"
-          onClick={() => setWesMindOpen(true)}
-          aria-label="Ask WesMind"
-        >
-          <WesMindMark />
-          <span className="wes-float-label">Ask WesMind</span>
-        </button>
-      )}
+      <button
+        type="button"
+        className="wes-float"
+        onClick={() => setWesMindOpen(true)}
+        aria-label="Ask WesMind"
+        aria-haspopup="dialog"
+        aria-controls="wesmind-dialog"
+        aria-expanded={wesMindOpen}
+      >
+        <WesMindMark />
+        <span className="wes-float-label">Ask WesMind</span>
+      </button>
       <WesMind open={wesMindOpen} onClose={() => setWesMindOpen(false)} />
     </>
   );

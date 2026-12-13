@@ -79,6 +79,8 @@ export default function HeroSection() {
             <button
               type="button"
               className="hero-wesmind-link"
+              aria-haspopup="dialog"
+              aria-controls="wesmind-dialog"
               onClick={() => window.dispatchEvent(new Event("open-wesmind"))}
             >
               Ask WesMind <ArrowUpRight size={15} aria-hidden="true" />
