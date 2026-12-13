@@ -4,7 +4,6 @@
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
   align-items: start;
   gap: clamp(28px, 6vw, 70px);
-  border-top: 1px solid var(--line);
 }
 .contact-copy > p:not(.eyebrow) { margin: 20px 0 0; color: var(--muted); font-size: var(--text-body); line-height: 1.65; max-width: 460px; }
 .contact-links { display: grid; gap: 12px; margin-top: 26px; }
