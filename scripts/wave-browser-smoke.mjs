@@ -463,6 +463,71 @@ try {
   await page.emulateMedia({reducedMotion:"no-preference"});
   console.log("PASS: 13 viewport sizes, narrow project cards, compact chat and navigation breakpoint.");
   
+  // Accessibility: keyboard bypass, modal focus restoration, form feedback, theme contrast.
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.setViewportSize({width:1440,height:900});
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  const skip = page.getByRole("link",{name:"Skip to main content"});
+  await skip.focus();
+  assert.equal(await skip.evaluate(el=>getComputedStyle(el).opacity),"1");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(()=>document.activeElement?.id==="main-content");
+  const launcher = page.getByRole("button",{name:"Ask WesMind",exact:true});
+  await launcher.focus();
+  await page.keyboard.press("Enter");
+  await wesDialog.waitFor({state:"visible"});
+  await page.keyboard.press("Tab");
+  assert.ok(await wesDialog.evaluate(el=>el.contains(document.activeElement)));
+  await page.keyboard.press("Escape");
+  await page.locator("#wesmind-dialog[open]").waitFor({state:"hidden"});
+  await page.waitForFunction(()=>document.activeElement?.classList.contains("wes-float"));
+
+  await page.setViewportSize({width:390,height:844});
+  await menuToggle.click();
+  await menu.waitFor({state:"visible"});
+  await menu.getByRole("link",{name:"Projects",exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector("#sw-mobile-menu").open && document.activeElement?.id==="projects");
+  await page.setViewportSize({width:1440,height:900});
+  const certButton = page.getByRole("button",{name:"View full certificate"});
+  await certButton.click();
+  const certDialog = page.locator(".cert-lightbox[open]");
+  await certDialog.waitFor({state:"visible"});
+  await page.keyboard.press("Escape");
+  await certDialog.waitFor({state:"hidden"});
+  assert.ok(await certButton.evaluate(el=>document.activeElement===el));
+
+  await letter.getByLabel("From",{exact:true}).fill(" ");
+  await letter.getByLabel("Email address").fill("preview@example.com");
+  await letter.getByLabel("Your letter").fill(" ");
+  await letter.getByRole("button",{name:"Seal & send letter"}).click();
+  assert.match(await letter.getByRole("alert").innerText(),/Please complete all three fields/);
+  await letter.getByLabel("From",{exact:true}).fill("");
+  await letter.getByLabel("Email address").fill("");
+  await letter.getByLabel("Your letter").fill("");
+  for (const theme of ["light","dark"]) {
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    const ratios = await page.evaluate(()=>{
+      const resolve = token => {
+        const probe = document.createElement("span");
+        probe.style.color = "var("+token+")";
+        document.body.append(probe);
+        const rgb = getComputedStyle(probe).color.match(/[\d.]+/g).slice(0,3).map(Number);
+        probe.remove();
+        const linear = rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+        return linear[0]*.2126+linear[1]*.7152+linear[2]*.0722;
+      };
+      const pairs = [["--text","--bg"],["--muted","--bg"],["--gold-ink","--bg"],["--text","--surface2"],["--muted","--surface2"],["--gold-ink","--surface2"],["--on-accent","--accent"]];
+      return pairs.map(([fg,bg])=>{
+        const a=resolve(fg),b=resolve(bg);
+        return {fg,bg,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+      });
+    });
+    for (const {fg,bg,ratio} of ratios) assert.ok(ratio>=4.5,`${theme}: ${fg} against ${bg} contrast ${ratio.toFixed(2)}`);
+  }
+  await page.evaluate(()=>document.documentElement.dataset.theme="light");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  console.log("PASS: keyboard bypass, dialog focus restoration, accessible form validation and core theme contrast.");
+
   assert.deepEqual(errors,[]);
   console.log("PASS: portrait asset, hero actions, theme switching, centered portrait and mobile layout.");
 } finally {
