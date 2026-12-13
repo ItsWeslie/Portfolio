@@ -1,6 +1,7 @@
 /* Living Digital Identity: natural page scroll, anchored avatar, editorial copy. */
 #about.editorial-about {
   --about-sticky-top: calc(104px + var(--notice-height, 0px));
+  padding-top: clamp(24px, 3vw, 40px);
   display: block;
   min-width: 0;
 }
