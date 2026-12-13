@@ -14,7 +14,7 @@
 .editorial-name span {color:var(--gold-ink);}
 .editorial-portrait {position:absolute;z-index:1;inset:7% 0 0;margin:0;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;transform:translate(var(--portrait-x,0px),var(--portrait-y,0px));transition:transform .6s var(--ease-editorial);}
 .editorial-portrait-image {display:block;width:min(56%,680px);height:100%;object-fit:contain;object-position:center bottom;mask-image:linear-gradient(to top,transparent 1%,#000 43%);filter:saturate(.82) contrast(.98);animation:editorial-photo 1.15s var(--ease-editorial) both;}
-.editorial-quote,.editorial-role {position:relative;z-index:2;align-self:center;margin-top:calc(12% + 48px);animation:editorial-rise .9s .16s var(--ease-editorial) both;}
+.editorial-quote,.editorial-role {position:relative;z-index:2;align-self:center;margin-top:calc(12% + 80px);animation:editorial-rise .9s .16s var(--ease-editorial) both;}
 .editorial-quote {justify-self:start;}
 .editorial-role {justify-self:end;text-align:right;}
 .editorial-quote p,.editorial-role p {margin:0;font:400 clamp(23px,3vw,47px)/1.12 var(--font-display);letter-spacing:-.045em;color:var(--text);}
