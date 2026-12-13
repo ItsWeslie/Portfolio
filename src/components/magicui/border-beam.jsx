@@ -4,6 +4,8 @@
 "use client"
 
 import { motion } from "motion/react"
+import { useRef } from "react"
+import useAnimationVisibility from "../../hooks/useAnimationVisibility"
 
 import { cn } from "@/lib/utils"
 
@@ -20,8 +22,12 @@ export const BorderBeam = ({
   initialOffset = 0,
   borderWidth = 1,
 }) => {
+  const beam = useRef(null)
+  const active = useAnimationVisibility(beam)
   return (
     <div
+      ref={beam}
+      data-motion-active={active}
       aria-hidden="true"
       data-slot="border-beam"
       className="pointer-events-none absolute inset-0 rounded-[inherit] border-transparent"
@@ -51,18 +57,18 @@ export const BorderBeam = ({
           }
         }
         initial={{ offsetDistance: `${initialOffset}%` }}
-        animate={{
+        animate={active ? {
           offsetDistance: reverse
             ? [`${100 - initialOffset}%`, `${-initialOffset}%`]
             : [`${initialOffset}%`, `${100 + initialOffset}%`],
-        }}
-        transition={{
+        } : { offsetDistance: `${initialOffset}%` }}
+        transition={active ? {
           repeat: Infinity,
           ease: "linear",
           duration,
           delay: -delay,
           ...transition,
-        }}
+        } : { duration: 0 }}
       />
     </div>
   )
