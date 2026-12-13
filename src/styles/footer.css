@@ -1,4 +1,5 @@
-.sw-footer {
+.sw-footer { width: 100%; overflow: hidden; }
+.sw-footer-inner {
   width: min(var(--content-width), calc(100% - 48px));
   margin: auto;
   border-top: 1px solid var(--line);
@@ -18,5 +19,31 @@
 .sw-footer-links a:hover { color: var(--accent); background: var(--surface2); }
 .sw-footer-links svg { width: 19px; height: 19px; }
 @media (max-width: 620px) {
-  .sw-footer { width: calc(100% - 32px); align-items: flex-start; flex-direction: column; padding-bottom: 76px; }
+  .sw-footer-inner { width: calc(100% - 32px); align-items: flex-start; flex-direction: column; padding-bottom: 76px; }
 }
+
+/* Oversized editorial wordmark, inspired by the Infyro Farms closing design. */
+.sw-footer-wordmark {
+  width: 100%;
+  margin: 0;
+  line-height: 0;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+.sw-footer-wordmark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  opacity: .16;
+}
+.sw-footer-wordmark text {
+  fill: var(--brand-burgundy);
+  font-family: var(--font-body);
+  font-weight: 850;
+  letter-spacing: -9px;
+}
+.sw-footer-wordmark .sw-footer-word-dot { fill: var(--gold-ink); }
+:root[data-theme="dark"] .sw-footer-wordmark svg { opacity: .14; }
+:root[data-theme="dark"] .sw-footer-wordmark text { fill: var(--text); }
