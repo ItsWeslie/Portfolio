@@ -176,6 +176,27 @@ try {
   await page.locator("#wesmind-dialog[open]").waitFor();
   await page.keyboard.press("Escape");
   await page.locator("#wesmind-dialog[open]").waitFor({state:"hidden"});
+  const wesShowcase = page.locator("#wesmind");
+  await wesShowcase.locator(".wes-showcase-orb .wes-orb").waitFor({state:"visible"});
+  assert.equal(await wesShowcase.locator(".wes-showcase-feature").count(), 3);
+  assert.equal(await page.locator(".wes-float .wes-orb").count(), 1);
+  await wesShowcase.getByRole("button",{name:"Start a conversation"}).click();
+  const wesDialog = page.locator("#wesmind-dialog[open]");
+  await wesDialog.waitFor({state:"visible"});
+  assert.equal(await wesDialog.locator(".wes-prompts button").count(), 4);
+  assert.equal(await wesDialog.locator(".wes-welcome .wes-orb").count(), 1);
+  assert.equal(await wesDialog.getByRole("button",{name:"Send question"}).isDisabled(), true);
+  await wesDialog.getByRole("textbox",{name:"Your question for WesMind"}).fill("What projects has Sam built?");
+  assert.equal(await wesDialog.getByRole("button",{name:"Send question"}).isEnabled(), true);
+  await wesDialog.getByRole("textbox",{name:"Your question for WesMind"}).fill("");
+  await page.screenshot({path:"wave-screenshots/wesmind-chat-dark.png"});
+  await wesDialog.getByRole("button",{name:"Close WesMind"}).click();
+  await page.locator("#wesmind-dialog[open]").waitFor({state:"hidden"});
+  await wesShowcase.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(550);
+  await page.screenshot({path:"wave-screenshots/wesmind-showcase-dark.png"});
+  console.log("PASS: WesMind showcase, shared orb, existing dialog and composer controls.");
+
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
