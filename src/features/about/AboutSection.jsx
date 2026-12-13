@@ -35,6 +35,7 @@ export default function AboutSection() {
     if (!story) return;
     const panels = Array.from(story.querySelectorAll(".about-chapter"));
     let frame = 0;
+    let visible = true;
     const update = () => {
       frame = 0;
       const readingLine = window.innerHeight * 0.46;
@@ -45,15 +46,23 @@ export default function AboutSection() {
       setActiveChapter(next);
     };
     const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    const visibility = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      // Sync the chapter even after a jump directly past the story.
+      schedule();
+    });
+    visibility?.observe(story);
+    const onScroll = () => { if (visible) schedule(); };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
     observer?.observe(story);
-    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", schedule);
     schedule();
     return () => {
       observer?.disconnect();
+      visibility?.disconnect();
       window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", schedule);
     };
   }, []);
