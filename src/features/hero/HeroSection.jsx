@@ -2,23 +2,17 @@ import { ArrowDown, ArrowUpRight, Download } from "lucide-react";
 import { useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import HeroPortrait from "./HeroPortrait";
+import usePointerTilt from "../../hooks/usePointerTilt";
 
 export default function HeroSection() {
   const stage = useRef(null);
   const reduced = useReducedMotion();
-  function move(event) {
-    if (reduced || event.pointerType !== "mouse") return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    stage.current.style.setProperty("--portrait-x", ((event.clientX-rect.left)/rect.width-.5)*14+"px");
-    stage.current.style.setProperty("--portrait-y", ((event.clientY-rect.top)/rect.height-.5)*8+"px");
-  }
-  function reset() {
-    stage.current.style.setProperty("--portrait-x","0px");
-    stage.current.style.setProperty("--portrait-y","0px");
-  }
+  const { move, reset } = usePointerTilt(stage, reduced, {
+    xName: "--portrait-x", yName: "--portrait-y", xRange: 14, yRange: 8,
+  });
   return (
     <section id="home" className="sw-hero sw-section editorial-hero" aria-labelledby="hero-title">
-      <div className="editorial-stage" ref={stage} onPointerMove={move} onPointerLeave={reset}>
+      <div className="editorial-stage" ref={stage} onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}>
         <h1 id="hero-title" className="editorial-name" aria-label="Sam Weslie Prabhakaran">WESLIE<span>.</span></h1>
         <HeroPortrait />
         <div className="editorial-quote">
