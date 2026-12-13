@@ -1,131 +1,68 @@
-import SectionHeading from "../../components/ui/SectionHeading";
 import { useState } from "react";
-import {
-  Code2,
-  Terminal,
-  GraduationCap,
-  BookOpen,
-  CalendarDays,
-  BarChart3,
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { education } from "./data/education";
-import { reveal } from "../shared/reveal";
+import "../../education-record.css";
 
 export default function EducationSection() {
-  const [activeEducation, setActiveEducation] = useState(0);
-  const edu = education[activeEducation];
-  const eduJson = JSON.stringify(
-    {
-      qualification: edu.fullTitle,
-      period: edu.year,
-      score: edu.meta,
-      focus: edu.focus,
-    },
-    null,
-    2,
-  );
+  const [activeId, setActiveId] = useState(education[0]?.id);
+  const reduceMotion = useReducedMotion();
+  const selected = education.find((record) => record.id === activeId) ?? education[0];
+
   return (
     <section id="education" className="sw-section sw-block education-section">
-      <SectionHeading eyebrow="04. EDUCATION" title="My academic journey.">
-        Explore my academic journey, the qualifications I’ve earned, and the
-        knowledge that shaped my foundation in software engineering.
-      </SectionHeading>
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: reduceMotion ? 0 : 0.4 }}
+      >
+        <p className="eyebrow">04. EDUCATION</p>
+        <h2>Academic background.</h2>
+        <p className="section-copy">
+          My qualifications and the subjects that shaped my foundation in software engineering.
+        </p>
+      </motion.div>
+
       <div className="education-layout">
-        <div className="timeline education-timeline">
-          {education.map((e, i) => (
-            <motion.button
+        <div className="education-timeline" role="group" aria-label="Select an academic record">
+          {education.map((record) => (
+            <button
               type="button"
-              className={`timeline-item education-entry ${activeEducation === i ? "active" : ""}`}
-              key={e.id}
-              onClick={() => setActiveEducation(i)}
-              {...reveal}
+              className={`education-entry ${selected?.id === record.id ? "active" : ""}`}
+              aria-pressed={selected?.id === record.id}
+              aria-controls="academic-record"
+              key={record.id}
+              onClick={() => setActiveId(record.id)}
             >
-              <span className="timeline-dot" />
-              <time className="ml-3 mt-1">{e.year}</time>
-              <div>
-                <h3>{e.title}</h3>
-                <p>{e.detail}</p>
-                <b>{e.meta}</b>
-              </div>
-            </motion.button>
+              <span className="education-period">{record.year}</span>
+              <strong>{record.title}</strong>
+            </button>
           ))}
         </div>
-        <motion.div className="academic-record glass liquid-card" {...reveal}>
-          <div
-            className="academic-tabs"
-            role="tablist"
-            aria-label="Education records"
-          >
-            {education.map((e, i) => (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeEducation === i}
-                className={activeEducation === i ? "active" : ""}
-                key={e.id}
-                onClick={() => setActiveEducation(i)}
-              >
-                <BookOpen size={13} />
-                {e.file}
-              </button>
-            ))}
-          </div>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={edu.id}
-              className="academic-content"
-              initial={{ opacity: 0, y: 12 }}
+        {selected && (
+          <div id="academic-record" className="academic-record">
+            <motion.article
+              key={selected.id}
+              initial={reduceMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.28 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2 }}
+              aria-labelledby="academic-title"
             >
-              <div className="academic-code">
-                <div className="code-label">
-                  <Code2 size={14} /> education/{edu.file}
+              <p className="academic-period">{selected.year}</p>
+              <h3 id="academic-title">{selected.fullTitle}</h3>
+              <dl className="academic-details">
+                <div>
+                  <dt>Score</dt>
+                  <dd className="academic-score">{selected.meta}</dd>
                 </div>
-                <pre>{eduJson}</pre>
-              </div>
-              <div className="academic-summary">
-                <span className="record-status">ACADEMIC RECORD</span>
-                <h3>{edu.fullTitle}</h3>
-                <p>{edu.detail}</p>
-                <div className="focus-chips">
-                  {edu.focus.map((x) => (
-                    <span key={x}>{x}</span>
-                  ))}
+                <div>
+                  <dt>Area of study</dt>
+                  <dd>{selected.detail}</dd>
                 </div>
-                <div className="record-metrics">
-                  <div>
-                    <CalendarDays />
-                    <span>
-                      <b>{edu.year}</b>
-                      <small>Academic period</small>
-                    </span>
-                  </div>
-                  <div>
-                    <BarChart3 />
-                    <span>
-                      <b>{edu.meta}</b>
-                      <small>Score</small>
-                    </span>
-                  </div>
-                  <div>
-                    <GraduationCap />
-                    <span>
-                      <b>{edu.title}</b>
-                      <small>Qualification</small>
-                    </span>
-                  </div>
-                </div>
-                <div className="record-note">
-                  <Terminal size={15} />
-                  <span>foundation → practice → software engineering</span>
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </motion.div>
+              </dl>
+            </motion.article>
+          </div>
+        )}
       </div>
     </section>
   );

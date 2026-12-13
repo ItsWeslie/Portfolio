@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import "./App.css";
-import "./education-record.css";
 import "./about-avatar.css";
 import "./apple-terminal.css";
 import { Toaster } from "sonner";
