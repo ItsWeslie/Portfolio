@@ -2,6 +2,8 @@ import { filterCertifications, getCertificatePage, selectVisible, paginationItem
 import { useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Download, Maximize2, Search, X } from "lucide-react";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 import coreJava from "../assets/coreJava.png";
 import javaNptel from "../assets/javaNptel.png";
 import sweCert from "../assets/SWECert.png";
@@ -75,7 +77,7 @@ export default function CertificationVault({ certifications = localCertification
       <div className="cert-toolbar">
         <label className="cert-search">
           <Search size={17} aria-hidden="true" />
-          <input
+          <Input
             type="search"
             value={query}
             onChange={(event) => updateFilters(event.target.value, category, sort)}
@@ -85,7 +87,8 @@ export default function CertificationVault({ certifications = localCertification
         </label>
         <div className="cert-filters" role="group" aria-label="Filter certifications by category">
           {categories.map((item) => (
-            <button
+            <Button
+              variant="outline"
               type="button"
               key={item}
               className={category === item ? "active" : ""}
@@ -93,7 +96,7 @@ export default function CertificationVault({ certifications = localCertification
               onClick={() => updateFilters(query, item, sort)}
             >
               {item}
-            </button>
+            </Button>
           ))}
         </div>
         <label className="cert-sort">
@@ -113,9 +116,9 @@ export default function CertificationVault({ certifications = localCertification
             : "0 credentials"}
         </span>
         {hasFilters && (
-          <button type="button" className="cert-reset" onClick={() => updateFilters("", "All", "newest")}>
+          <Button variant="ghost" type="button" className="cert-reset" onClick={() => updateFilters("", "All", "newest")}>
             Clear filters
-          </button>
+          </Button>
         )}
       </div>
 
@@ -123,8 +126,9 @@ export default function CertificationVault({ certifications = localCertification
         <div className="cert-vault-layout">
           <div className="cert-library">
             <div className="cert-list" role="group" aria-label="Select a certification">
-              {visible.map((certificate) => (
-                <button
+              {visible.map((certificate, index) => (
+                <Button
+                  variant="ghost"
                   type="button"
                   key={certificate.id}
                   className={`cert-row ${selected.id === certificate.id ? "active" : ""}`}
@@ -132,29 +136,30 @@ export default function CertificationVault({ certifications = localCertification
                   aria-controls="certificate-preview"
                   onClick={() => chooseCertificate(certificate.id)}
                 >
+                  <span className="cert-row-number" aria-hidden="true">{String(start + index + 1).padStart(2, "0")}</span>
                   <span className="cert-row-copy">
                     <strong>{certificate.title}</strong>
                     <small>{certificate.issuer} · {certificate.year}</small>
                     <small>{certificate.category}</small>
                   </span>
                   <ChevronRight size={18} aria-hidden="true" />
-                </button>
+                </Button>
               ))}
             </div>
             {pages > 1 && (
               <nav className="cert-pagination" aria-label="Certification pages">
-                <button type="button" disabled={safePage === 1} onClick={() => goPage(safePage - 1)} aria-label="Previous page">
+                <Button variant="outline" type="button" disabled={safePage === 1} onClick={() => goPage(safePage - 1)} aria-label="Previous page">
                   <ChevronLeft size={16} aria-hidden="true" />
-                </button>
+                </Button>
                 {paginationItems(safePage, pages).map((item) => typeof item === "number" ? (
-                  <button type="button" key={item} aria-current={safePage === item ? "page" : undefined}
+                  <Button variant="outline" type="button" key={item} aria-current={safePage === item ? "page" : undefined}
                     aria-label={`Page ${item}`} className={safePage === item ? "active" : ""} onClick={() => goPage(item)}>
                     {item}
-                  </button>
+                  </Button>
                 ) : <span key={item} aria-hidden="true">…</span>)}
-                <button type="button" disabled={safePage === pages} onClick={() => goPage(safePage + 1)} aria-label="Next page">
+                <Button variant="outline" type="button" disabled={safePage === pages} onClick={() => goPage(safePage + 1)} aria-label="Next page">
                   <ChevronRight size={16} aria-hidden="true" />
-                </button>
+                </Button>
               </nav>
             )}
           </div>
@@ -164,7 +169,7 @@ export default function CertificationVault({ certifications = localCertification
               key={selected.id}
               initial={reduceMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.2 }}
+              transition={{ duration: reduceMotion ? 0 : 0.35 }}
               aria-labelledby="certificate-title"
             >
               <h3 id="certificate-title">{selected.title}</h3>
@@ -175,12 +180,12 @@ export default function CertificationVault({ certifications = localCertification
               </button>
               <p className="cert-category">{selected.category}</p>
               <div className="cert-actions">
-                <button type="button" className="sw-btn primary" onClick={openCertificate} aria-haspopup="dialog">
+                <Button type="button" className="cert-primary" onClick={openCertificate} aria-haspopup="dialog">
                   <Maximize2 size={16} aria-hidden="true" /> View full certificate
-                </button>
-                <a className="sw-btn" href={selected.document} download>
+                </Button>
+                <Button asChild variant="outline"><a href={selected.document} download>
                   <Download size={16} aria-hidden="true" /> Download
-                </a>
+                </a></Button>
               </div>
             </motion.article>
           </div>
@@ -205,9 +210,9 @@ export default function CertificationVault({ certifications = localCertification
                 <strong>{selected.title}</strong>
                 <p>{selected.issuer} · {selected.year}</p>
               </div>
-              <button type="button" className="cert-lightbox-close" onClick={closeCertificate} aria-label="Close certificate">
+              <Button variant="outline" size="icon-lg" type="button" className="cert-lightbox-close" onClick={closeCertificate} aria-label="Close certificate">
                 <X size={21} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <img src={selected.document} alt={`${selected.title} full certificate`} loading="lazy" />
           </div>
