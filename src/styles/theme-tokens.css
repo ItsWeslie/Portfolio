@@ -1,6 +1,7 @@
 /* Shared portfolio foundations. Preserve the existing light/dark green palette. */
 :root,
 :root[data-theme="light"] {
+  color-scheme: light;
   --bg: #f5f8f6;
   --surface: rgba(255, 255, 255, .68);
   --surface2: #fff;
@@ -30,6 +31,7 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #07100c;
   --surface: rgba(12, 26, 19, .62);
   --surface2: #0b1711;

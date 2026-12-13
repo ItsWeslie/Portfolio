@@ -1,3 +1,4 @@
+import { getActiveSection } from "./activeSection";
 import { Moon, Sun, Sparkles, Menu, X, Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -5,17 +6,6 @@ import profile from "/src/assets/logo.png";
 import useTheme from "../../hooks/useTheme";
 
 const navigationItems = ["Home", "About", "Projects", "Stack", "Education", "Certifications", "Contact"];
-
-function getActiveSection(sections, threshold, atBottom) {
-  if (!sections.length) return "home";
-  if (atBottom) return sections[sections.length - 1].id;
-  let active = sections[0].id;
-  for (const section of sections) {
-    if (section.top <= threshold) active = section.id;
-    else break;
-  }
-  return active;
-}
 
 export default function Navbar() {
   const [theme, setTheme] = useTheme();

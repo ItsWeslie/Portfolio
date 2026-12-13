@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - refactor/component-architecture
+      - refactor/frontend-design-quality
   pull_request:
     branches:
       - main
@@ -24,6 +25,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Regression tests
+        run: npm test
       - name: Production build
         run: npm run build
       - name: ESLint

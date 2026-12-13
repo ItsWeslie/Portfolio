@@ -1,13 +1,23 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
+
+export function getInitialTheme() {
+  try {
+    return localStorage.getItem("sw-theme") === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
 
 export default function useTheme() {
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("sw-theme") || "dark",
-  );
+  const [theme, setTheme] = useState(getInitialTheme);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("sw-theme", theme);
+    try {
+      localStorage.setItem("sw-theme", theme);
+    } catch {
+      // The theme remains usable if storage is blocked.
+    }
   }, [theme]);
 
   return [theme, setTheme];
