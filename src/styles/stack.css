@@ -3,7 +3,7 @@
 #stack .stack-intro h2 { font-weight: 400; }
 #stack .stack-intro h2 em { color: var(--gold-ink); font-weight: 400; }
 .stack-groups {
-  margin-top: 36px;
+  margin-top: var(--section-content-gap);
   border-top: 1px solid var(--line);
 }
 
