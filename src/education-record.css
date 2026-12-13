@@ -128,3 +128,13 @@
   .education-entry, .education-entry-arrow { transition: none; }
   .education-entry:hover .education-entry-arrow { transform: none; }
 }
+
+/* Align the academic list and record at a shared top edge on two-column screens. */
+@media (min-width: 761px) {
+  #education .education-layout { align-items: start; }
+  #education .education-timeline,
+  #education .academic-record { align-self: start; margin: 0; }
+  #education .academic-record { padding-top: 17px; }
+  #education .academic-record-header { align-items: flex-start; }
+  #education .academic-record-header .academic-period { padding-top: 3px; }
+}
