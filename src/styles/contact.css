@@ -40,7 +40,7 @@
 .contact-kicker, #contact .contact-signoff, .contact-letter-top > span:first-child {
   font: 500 10px/1.5 var(--font-code); letter-spacing: .12em; color: var(--gold-ink);
 }
-#contact .contact-copy h2 { margin-top: 12px; font: 400 clamp(44px,6vw,82px)/1.04 var(--font-display); letter-spacing: -.055em; }
+#contact .contact-copy h2 { margin-top: 12px; font: 400 var(--text-feature-heading)/var(--leading-feature) var(--font-display); letter-spacing: var(--tracking-feature); }
 #contact .contact-copy h2 em { font-weight: 400; color: var(--gold-ink); }
 #contact .contact-signoff { margin-top: 28px; }
 #contact .contact-links { gap: 0; max-width: 440px; border-top: 1px solid var(--line); }
@@ -93,7 +93,7 @@
   font: italic 400 27px/1 var(--font-display);
 }
 #contact .contact-send {
-  width: 100%; min-height: 44px; height: auto; padding: 11px 16px; gap: 8px;
+  width: 100%; min-height: var(--height-action); height: auto; padding: 11px 16px; gap: 8px;
   background: var(--accent); border-color: var(--accent); color: var(--on-accent); white-space: normal;
 }
 #contact .contact-send:hover:not(:disabled) { opacity: .88; }
