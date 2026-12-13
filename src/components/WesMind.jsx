@@ -20,6 +20,7 @@ export default function WesMind({ open = true, onClose = () => {} }) {
   const [messages, setMessages] = useState([]);
   const [typing, setTyping] = useState(false);
   const [error, setError] = useState(null);
+  const [replyPulse, setReplyPulse] = useState(0);
   const dialogRef = useRef(null);
   const chatRef = useRef(null);
   const requestRef = useRef(null);
@@ -29,9 +30,30 @@ export default function WesMind({ open = true, onClose = () => {} }) {
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+    if (open) {
+      if (!dialog.open) {
+        const trigger = document.activeElement;
+        const orb = trigger?.querySelector?.(".wes-orb");
+        dialog.dataset.origin = orb && trigger.closest(".wes-float") ? "launcher" : orb && trigger.closest(".editorial-nav") ? "navigation" : "default";
+        dialog.dataset.state = "open";
+        dialog.showModal();
+      } else {
+        dialog.dataset.state = "open";
+      }
+      return;
+    }
+    if (!dialog.open) return;
+    if (reduceMotion) {
+      dialog.close();
+      return;
+    }
+    dialog.dataset.state = "closing";
+    // Keep the native modal active until the exit animation has finished.
+    const timer = window.setTimeout(() => {
+      if (dialog.open) dialog.close();
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [open, reduceMotion]);
 
   useEffect(() => {
     if (!open || !messages.length) return;
@@ -52,7 +74,7 @@ export default function WesMind({ open = true, onClose = () => {} }) {
   }, []);
 
   const requestAnswer = async (question) => {
-    if (requestRef.current) return;
+    if (!open || requestRef.current) return;
     const controller = new AbortController();
     const request = { controller, timedOut: false, timer: null };
     requestRef.current = request;
@@ -67,6 +89,7 @@ export default function WesMind({ open = true, onClose = () => {} }) {
       const reply = await requestWesMindReply(apiUrl, question, controller.signal);
       if (requestRef.current === request) {
         setMessages((previous) => [...previous, { sender: "bot", text: reply }]);
+        setReplyPulse((previous) => previous + 1);
       }
     } catch {
       if (requestRef.current !== request) return;
@@ -89,7 +112,7 @@ export default function WesMind({ open = true, onClose = () => {} }) {
 
   const send = (text) => {
     const question = text.trim();
-    if (!question || requestRef.current) return;
+    if (!open || !question || requestRef.current) return;
     setMessages((previous) => [...previous, { sender: "user", text: question }]);
     setMessage("");
     void requestAnswer(question);
@@ -111,7 +134,7 @@ export default function WesMind({ open = true, onClose = () => {} }) {
     >
       <header className="wes-head">
         <div className="wes-brand">
-          <WesMindOrb size="small" thinking={typing} />
+          <WesMindOrb size="small" thinking={typing} error={Boolean(error)} pulse={replyPulse} />
           <div>
             <h2 id="wesmind-title">WesMind<span>.</span></h2>
             <p>Portfolio intelligence</p>
@@ -120,7 +143,7 @@ export default function WesMind({ open = true, onClose = () => {} }) {
         <div className="wes-head-actions">
           <Button type="button" variant="ghost" size="icon-lg" className="wes-close"
             disabled={typing || !messages.length} aria-label="Clear conversation" title="Clear conversation"
-            onClick={() => { setMessages([]); setMessage(""); setError(null); chatRef.current?.scrollTo({ top: 0 }); }}>
+            onClick={() => { setMessages([]); setMessage(""); setError(null); setReplyPulse(0); chatRef.current?.scrollTo({ top: 0 }); }}>
             <MessageSquarePlus size={20} aria-hidden="true" />
           </Button>
           <Button type="button" variant="outline" size="icon-lg" className="wes-close" onClick={onClose} aria-label="Close WesMind">
