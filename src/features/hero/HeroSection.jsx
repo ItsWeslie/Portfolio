@@ -1,69 +1,40 @@
-import { ArrowDown, ArrowRight, ArrowUpRight, Download, Pause, Play, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { ArrowDown, ArrowUpRight, Download } from "lucide-react";
+import { useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import HeroPortrait from "./HeroPortrait";
 
 export default function HeroSection() {
-  const reduceMotion = Boolean(useReducedMotion());
-  const [playing, setPlaying] = useState(true);
-
+  const stage = useRef(null);
+  const reduced = useReducedMotion();
+  function move(event) {
+    if (reduced || event.pointerType !== "mouse") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    stage.current.style.setProperty("--portrait-x", ((event.clientX-rect.left)/rect.width-.5)*14+"px");
+    stage.current.style.setProperty("--portrait-y", ((event.clientY-rect.top)/rect.height-.5)*8+"px");
+  }
+  function reset() {
+    stage.current.style.setProperty("--portrait-x","0px");
+    stage.current.style.setProperty("--portrait-y","0px");
+  }
   return (
-    <section id="home" className="sw-hero sw-section digital-portrait" aria-labelledby="hero-title">
-      <div className="hero-edition">
-        <span>SOFTWARE ENGINEER</span>
-        <span className="hero-edition-line" aria-hidden="true" />
-        <span>CHENNAI, INDIA</span>
-      </div>
-
-      <div className="hero-composition">
-        <div className="hero-intro">
-          <h1 id="hero-title" className="hero-editorial-title">
-            <span>Beyond</span>{" "}<em>the code.</em>
-          </h1>
-          <p className="hero-identity">Sam Weslie Prabhakaran</p>
-          <span className="hero-gold-rule" aria-hidden="true" />
-          <p className="hero-lead">
-            Software engineer working with Java, Spring Boot and React, with
-            a growing focus on Generative AI.
-          </p>
-          <div className="hero-actions">
-            <a className="sw-btn primary" href="#projects">
-              Explore my work <ArrowRight size={16} aria-hidden="true" />
-            </a>
-            <a className="hero-resume" href={import.meta.env.BASE_URL + "Sam_Resume.pdf"} download>
-              <Download size={15} aria-hidden="true" /> Download resume
-            </a>
-          </div>
+    <section id="home" className="sw-hero sw-section editorial-hero" aria-labelledby="hero-title">
+      <div className="editorial-stage" ref={stage} onPointerMove={move} onPointerLeave={reset}>
+        <h1 id="hero-title" className="editorial-name" aria-label="Sam Weslie Prabhakaran">WESLIE<span>.</span></h1>
+        <HeroPortrait />
+        <div className="editorial-quote">
+          <p><span>Where words end,</span><span>my code begins</span><em>to tell the story.</em></p>
         </div>
-
-        <HeroPortrait playing={playing} reducedMotion={reduceMotion} />
-
-        <div className="hero-aside">
-          <div className="hero-employment">
-            <span className="hero-detail-label">CURRENTLY</span>
-            <strong>Assistant System Engineer @ TCS</strong>
-            <span>Chennai, Tamil Nadu</span>
-          </div>
-          <div className="hero-ai-intro">
-            <span className="hero-detail-label"><Sparkles size={13} aria-hidden="true" /> PORTFOLIO INTELLIGENCE</span>
-            <p className="hero-ai-title">Meet WesMind.</p>
-            <p>Ask my AI assistant about my projects, skills and engineering work.</p>
-            <button type="button" className="hero-wesmind-link" aria-haspopup="dialog"
-              aria-controls="wesmind-dialog" onClick={() => window.dispatchEvent(new Event("open-wesmind"))}>
-              Ask WesMind <ArrowUpRight size={15} aria-hidden="true" />
-            </button>
-          </div>
+        <div className="editorial-role"><p>Software<br/><em>Engineer.</em></p></div>
+        <div className="editorial-actions">
+          <a className="sw-btn primary" href="#projects">Explore my work <ArrowUpRight size={16} aria-hidden="true"/></a>
+          <button className="sw-btn editorial-ai" type="button" aria-haspopup="dialog" aria-controls="wesmind-dialog"
+            onClick={() => window.dispatchEvent(new Event("open-wesmind"))}>Meet WesMind <ArrowUpRight size={16} aria-hidden="true"/></button>
         </div>
       </div>
-
-      <div className="hero-edition-footer">
-        <span>JAVA / SPRING BOOT / REACT / GEN AI</span>
-        <a href="#about" className="hero-scroll">Discover more <ArrowDown size={15} aria-hidden="true" /></a>
-        <button type="button" className="hero-motion-toggle" disabled={reduceMotion} aria-pressed={!playing || reduceMotion}
-          onClick={() => setPlaying(value => !value)}>
-          {playing && !reduceMotion ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-          {reduceMotion ? "Reduced motion" : playing ? "Pause sculpture" : "Play sculpture"}
-        </button>
+      <div className="editorial-footer">
+        <a href="#about">Scroll to discover <ArrowDown size={15} aria-hidden="true"/></a>
+        <a href={import.meta.env.BASE_URL + "Sam_Resume.pdf"} download><Download size={14} aria-hidden="true"/> Resume</a>
+        <span>SAM WESLIE / PORTFOLIO</span>
       </div>
     </section>
   );
