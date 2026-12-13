@@ -214,6 +214,12 @@ try {
   assert.equal(await shimmer.locator(".animate-shimmer-slide").evaluate(el => getComputedStyle(el).animationName), "shimmer-slide");
   assert.equal(await wesShowcase.locator('.wes-showcase-example [data-slot="border-beam"]').count(), 1);
   assert.equal(await wesShowcase.locator('[data-slot="border-beam"]').evaluate(el => getComputedStyle(el).pointerEvents), "none");
+  const beam = wesShowcase.locator('[data-slot="border-beam"]');
+  assert.match(await beam.evaluate(el => getComputedStyle(el).maskComposite), /exclude/);
+  const beamOffset = await beam.locator("div").evaluate(el => getComputedStyle(el).offsetDistance);
+  await page.waitForTimeout(300);
+  assert.notEqual(await beam.locator("div").evaluate(el => getComputedStyle(el).offsetDistance), beamOffset);
+
 
   assert.equal(await page.locator(".wes-float .wes-orb").count(), 1);
   await wesShowcase.getByRole("button",{name:"Start a conversation"}).click();
@@ -232,6 +238,61 @@ try {
   await page.waitForTimeout(550);
   await page.screenshot({path:"wave-screenshots/wesmind-showcase-dark.png"});
   console.log("PASS: WesMind showcase, shared orb, existing dialog and composer controls.");
+
+  // Mock only the CI preview endpoint; no real API calls or credentials.
+  if (process.env.WESMIND_SMOKE_API) {
+    const questions = [];
+    let releaseFirst;
+    const firstResponse = new Promise(resolve => { releaseFirst = resolve; });
+    await page.route("**" + process.env.WESMIND_SMOKE_API, async route => {
+      questions.push(route.request().postDataJSON());
+      if (questions.length === 1) {
+        await firstResponse;
+        await route.fulfill({status:503, contentType:"application/json", body:JSON.stringify({error:"Preview failure"})});
+      } else {
+        await route.fulfill({status:200, contentType:"application/json", body:JSON.stringify({reply:"Preview reply from WesMind."})});
+      }
+    });
+    await page.getByRole("button",{name:"Ask WesMind",exact:true}).click();
+    await page.locator("#wesmind-dialog[open]").waitFor();
+    assert.equal(await wesDialog.getAttribute("data-origin"),"launcher");
+    await wesDialog.getByRole("button",{name:"What projects has Sam built?"}).click();
+    await wesDialog.locator(".wes-brand .wes-orb.is-thinking").waitFor();
+    assert.equal(await wesDialog.getByRole("button",{name:"Send question"}).isDisabled(), true);
+    releaseFirst();
+    await wesDialog.locator(".wes-brand .wes-orb.is-error").waitFor();
+    await wesDialog.getByRole("alert").waitFor();
+    await wesDialog.getByRole("button",{name:"Retry"}).click();
+    await wesDialog.locator(".wes-message.bot").waitFor();
+    assert.match(await wesDialog.locator(".wes-message.bot").innerText(), /Preview reply from WesMind/);
+    assert.equal(await wesDialog.locator(".wes-orb-reply-pulse").count(),1);
+    assert.equal(await wesDialog.locator(".wes-orb.is-error").count(),0);
+    assert.deepEqual(questions,[{message:"What projects has Sam built?"},{message:"What projects has Sam built?"}]);
+    await wesDialog.getByRole("button",{name:"Clear conversation"}).click();
+    await wesDialog.locator(".wes-welcome").waitFor();
+    await page.evaluate(() => document.querySelector('#wesmind-dialog button[aria-label="Close WesMind"]').click());
+    await page.waitForFunction(() => document.querySelector("#wesmind-dialog")?.dataset.state === "closing");
+    await page.locator("#wesmind-dialog[open]").waitFor({state:"hidden"});
+    console.log("PASS: WesMind launcher transition, mocked error and retry, reply pulse and animated close.");
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole("button",{name:"Ask WesMind",exact:true}).click();
+  await wesDialog.waitFor({state:"visible"});
+  const chatBounds = await wesDialog.boundingBox();
+  assert.ok(chatBounds.width <= 390 && chatBounds.height <= 844);
+  await page.screenshot({path:"wave-screenshots/wesmind-chat-mobile-dark.png"});
+  await page.keyboard.press("Escape");
+  await page.locator("#wesmind-dialog[open]").waitFor({state:"hidden"});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.getByRole("button",{name:"Ask WesMind",exact:true}).click();
+  await wesDialog.waitFor({state:"visible"});
+  assert.equal(await wesDialog.evaluate(el=>getComputedStyle(el).animationName),"none");
+  await wesDialog.getByRole("button",{name:"Close WesMind"}).click();
+  await page.locator("#wesmind-dialog[open]").waitFor({state:"hidden"});
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.setViewportSize({width:1440,height:900});
+  console.log("PASS: responsive WesMind dialog and reduced-motion behavior.");
+
 
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(500);
