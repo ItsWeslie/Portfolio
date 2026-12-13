@@ -30,6 +30,9 @@ jobs:
       - name: Regression tests
         run: npm test
       - name: Production build
+        env:
+          # CI preview only: the browser intercepts this endpoint, never the live API.
+          VITE_WESMIND_API_URL: /__wesmind-smoke-api
         run: npm run build
       - name: ESLint
         run: npm run lint
@@ -42,6 +45,7 @@ jobs:
         if: github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/wave-browser/node_modules/playwright/index.mjs
+          WESMIND_SMOKE_API: /__wesmind-smoke-api
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/wave-preview.log 2>&1 &
           server=$!
