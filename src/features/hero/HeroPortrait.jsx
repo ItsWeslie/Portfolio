@@ -43,7 +43,7 @@ export default function HeroPortrait() {
       // Soften the one-pixel border without washing out the face.
       for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
         const i=y*w+x, j=i*4;
-        if(d[j+3]===255 && [i-1,i+1,i-w,i+w].some(n=>d[n*4+3]===0)){
+        if(d[j+3]===255 && (d[j-1]===0 || d[j+7]===0 || d[j-w*4+3]===0 || d[j+w*4+3]===0)){
           const low=Math.min(d[j],d[j+1],d[j+2]);
           if(low>150) d[j+3]=Math.round(255*(1-(low-150)/105));
         }
