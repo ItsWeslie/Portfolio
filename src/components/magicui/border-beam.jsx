@@ -24,10 +24,13 @@ export const BorderBeam = ({
     <div
       aria-hidden="true"
       data-slot="border-beam"
-      className="pointer-events-none absolute inset-0 rounded-[inherit] border-(length:--border-beam-width) border-transparent mask-[linear-gradient(transparent,transparent),linear-gradient(#000,#000)] mask-intersect [mask-clip:padding-box,border-box]"
+      className="pointer-events-none absolute inset-0 rounded-[inherit] border-transparent"
       style={
         {
-          "--border-beam-width": `${borderWidth}px`,
+          borderWidth: `${borderWidth}px`,
+          borderStyle: "solid",
+          mask: "linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0) border-box",
+          maskComposite: "exclude",
         }
       }
     >
@@ -40,6 +43,7 @@ export const BorderBeam = ({
         style={
           {
             width: size,
+            background: `linear-gradient(to left, ${colorFrom}, ${colorTo}, transparent)`,
             offsetPath: `rect(0 auto auto 0 round ${size}px)`,
             "--color-from": colorFrom,
             "--color-to": colorTo,
