@@ -69,7 +69,17 @@
   font: 400 16px/1.6 var(--font-display); color: var(--text);
 }
 #contact .contact-letter input::placeholder, #contact .contact-letter textarea::placeholder { color: var(--muted); opacity: .8; }
-#contact .contact-letter input:focus, #contact .contact-letter textarea:focus { border-color: var(--gold-ink); }
+#contact .contact-letter :is(input, textarea):focus {
+  border-color: var(--gold-ink);
+  outline: none;
+  box-shadow: none;
+}
+#contact .contact-letter :is(input, textarea):focus-visible {
+  outline: none;
+  box-shadow: none;
+  /* Preserve a visible keyboard-focus cue on the letter's writing line. */
+  border-bottom: 2px solid var(--gold-ink);
+}
 #contact .contact-letter textarea {
   height: 140px; min-height: 140px; max-height: 140px; field-sizing: fixed; resize: none; overflow-y: auto;
   line-height: 28px; padding: 0; margin-top: 6px;
