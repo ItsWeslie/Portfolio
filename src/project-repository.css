@@ -164,10 +164,19 @@
   .deck-summary { grid-template-columns: minmax(0,1fr); gap: 14px; }
 }
 @media(max-width: 360px) {
-  .deck-position { width: 65%; height: 274px; }
+  .deck-position { width: 70%; height: 282px; }
+  .deck-picture { flex-basis: 44%; }
+  .deck-card .deck-card-number { margin-top: 10px; }
+  .deck-card-link { padding-top: 7px; }
   .deck-card-title { font-size: 16px; }
   .deck-card .deck-card-number { letter-spacing: 0; }
 }
 @media(prefers-reduced-motion: reduce) {
   .deck-position, .deck-dot span { transition: none!important; }
+}
+
+@media (max-width: 420px) {
+  .deck-navigation { gap: 8px; }
+  .repo-actions { width: 100%; }
+  .digital-collection .repo-actions [data-slot="button"] { flex: 1 1 auto; }
 }
