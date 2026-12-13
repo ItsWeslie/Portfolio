@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import "./App.css";
 import "./about-avatar.css";
-import "./apple-terminal.css";
 import { Toaster } from "sonner";
 import WelcomeTextReveal from "./components/WelcomeTextReveal";
-import ShapeMorphReveal from "./components/ShapeMorphReveal";
 import SoftwarePortfolio from "./pages/SoftwarePortfolio";
 import WesMind, { WesMindMark } from "./components/WesMind";
 import DevelopmentTicker from "./components/DevelopmentTicker";
+
+const ShapeMorphReveal = lazy(() => import("./components/ShapeMorphReveal"));
 
 const INTRO_SESSION_KEY = "portfolio-intro-seen";
 const WELCOME_DURATION_MS = 600;
@@ -84,7 +84,9 @@ function App() {
           {introStage === "welcome" ? (
             <WelcomeTextReveal />
           ) : (
-            <ShapeMorphReveal onComplete={finishIntro} />
+            <Suspense fallback={<div className="portfolio-loader" aria-hidden="true"><WelcomeTextReveal /></div>}>
+              <ShapeMorphReveal onComplete={finishIntro} />
+            </Suspense>
           )}
         </div>
       )}
