@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
-import portrait from "../../assets/profile_2.png";
 import { removePortraitBackground } from "./portraitBackground";
+
+const portrait = import.meta.env.BASE_URL + "social-portrait-v1.png";
 
 export default function HeroPortrait() {
   const canvasRef = useRef(null);
