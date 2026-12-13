@@ -1,7 +1,8 @@
 import { useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Code2, FolderCode, MessageCircle } from "lucide-react";
-import { Button } from "../../components/ui/button";
+import { ShimmerButton } from "../../components/magicui/shimmer-button";
+import { BorderBeam } from "../../components/magicui/border-beam";
 
 export function WesMindOrb({ size = "large", thinking = false }) {
   return (
@@ -45,10 +46,11 @@ export default function WesMindShowcase() {
           <p className="eyebrow">06 / BEYOND THE PORTFOLIO</p>
           <h2 id="wes-showcase-title">Meet <em>WesMind.</em></h2>
           <p className="section-copy">My AI-powered portfolio companion. Discover my work, explore my skills and get to know my journey through conversation.</p>
-          <Button type="button" className="wes-showcase-cta" aria-haspopup="dialog" aria-controls="wesmind-dialog"
+          <ShimmerButton type="button" className="wes-showcase-cta"
+            background="var(--gold-ink)" shimmerColor="#f3e2b4" shimmerSize="1px" shimmerDuration="4s" borderRadius="10px" aria-haspopup="dialog" aria-controls="wesmind-dialog"
             onClick={() => window.dispatchEvent(new Event("open-wesmind"))}>
-            Start a conversation <ArrowUpRight aria-hidden="true" />
-          </Button>
+            Start a conversation <ArrowUpRight size={16} aria-hidden="true" />
+          </ShimmerButton>
         </div>
         <div className="wes-showcase-orb" ref={stage} onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}>
           <WesMindOrb />
@@ -66,6 +68,7 @@ export default function WesMindShowcase() {
         ))}
       </div>
       <div className="wes-showcase-example">
+        {!reduceMotion && <BorderBeam size={140} duration={9} borderWidth={1.5} colorFrom="var(--gold)" colorTo="var(--accent2)" />}
         <div className="wes-example-heading"><span> A CONVERSATION WITH WESMIND</span><span>ILLUSTRATIVE EXAMPLE</span></div>
         <p className="wes-example-question">What kind of applications does Sam build?</p>
         <div className="wes-example-answer"><span>WESMIND</span><p>Sam enjoys building full-stack applications, working with backend systems and exploring how artificial intelligence can improve software.</p></div>
