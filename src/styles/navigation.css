@@ -94,3 +94,17 @@ html:has(.sw-mobile-menu[open]) { overflow: hidden; }
 @media(prefers-reduced-motion: reduce) {
   .sw-nav.editorial-nav, .sw-mobile-menu, .sw-mobile-menu[open] .editorial-menu-content nav a { animation: none!important; transition: none!important; }
 }
+
+@media (max-width: 360px) {
+  .sw-nav.editorial-nav, .sw-nav.editorial-nav.is-scrolled { width: calc(100% - 16px); padding-inline: 8px; gap: 8px; }
+  .sw-nav .sw-brand { font-size: 24px; }
+  .sw-nav-actions { gap: 2px; }
+  .sw-mobile-menu { padding-inline: 16px; }
+  .editorial-menu-content nav a { gap: 8px; grid-template-columns: 20px minmax(0,1fr) 20px; }
+}
+@media (max-height: 520px) {
+  .sw-mobile-menu { padding-block: 14px; }
+  .editorial-menu-top { padding-bottom: 8px; }
+  .editorial-menu-content { margin-top: 12px; }
+  .editorial-menu-content nav a { font-size: clamp(24px,4vw,34px); padding-block: 8px; }
+}
