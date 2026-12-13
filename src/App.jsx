@@ -1,12 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import "./education-record.css";
 import "./about-avatar.css";
 import "./project-screenshots.css";
 import "./apple-terminal.css";
 import { Toaster } from "sonner";
-import { AnimatePresence, motion } from "motion/react";
-import LoadingThreeDotsJumping from "./components/LoadingThreeDotsJumping";
 import WelcomeTextReveal from "./components/WelcomeTextReveal";
 import ShapeMorphReveal from "./components/ShapeMorphReveal";
 import SoftwarePortfolio from "./pages/SoftwarePortfolio";
@@ -15,26 +13,63 @@ import ProjectExplorerMount from "./components/ProjectExplorerMount";
 import WesMind, { WesMindMark } from "./components/WesMind";
 import DevelopmentTicker from "./components/DevelopmentTicker";
 
+const INTRO_SESSION_KEY = "portfolio-intro-seen";
+const WELCOME_DURATION_MS = 600;
+const INTRO_FALLBACK_MS = 1800;
+
+function shouldShowIntro() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  try {
+    return sessionStorage.getItem(INTRO_SESSION_KEY) !== "true";
+  } catch {
+    // Storage can be unavailable in restricted browsing contexts.
+    return true;
+  }
+}
+
 function App() {
   const [wesMindOpen, setWesMindOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [introStage, setIntroStage] = useState("dots");
+  const [introStage, setIntroStage] = useState(() =>
+    shouldShowIntro() ? "welcome" : null,
+  );
+  const introActive = introStage !== null;
+  const finishIntro = useCallback(() => setIntroStage(null), []);
+
   useEffect(() => {
-    const greetingTimer = window.setTimeout(
-      () => setIntroStage("greeting"),
-      2000,
-    );
-    const welcomeTimer = window.setTimeout(
-      () => setIntroStage("welcome"),
-      4700,
-    );
-    const revealTimer = window.setTimeout(() => setIntroStage("reveal"), 7300);
-    return () => {
-      window.clearTimeout(greetingTimer);
-      window.clearTimeout(welcomeTimer);
-      window.clearTimeout(revealTimer);
+    if (!introActive) return undefined;
+
+    try {
+      sessionStorage.setItem(INTRO_SESSION_KEY, "true");
+    } catch {
+      // The intro still works when session storage is disabled.
+    }
+
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onPreferenceChange = (event) => {
+      if (event.matches) finishIntro();
     };
-  }, []);
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" || event.key === "Tab") finishIntro();
+    };
+
+    const revealTimer = window.setTimeout(() => {
+      setIntroStage((stage) => stage === "welcome" ? "reveal" : stage);
+    }, WELCOME_DURATION_MS);
+    const fallbackTimer = window.setTimeout(finishIntro, INTRO_FALLBACK_MS);
+
+    preference.addEventListener("change", onPreferenceChange);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("focusin", finishIntro);
+
+    return () => {
+      window.clearTimeout(revealTimer);
+      window.clearTimeout(fallbackTimer);
+      preference.removeEventListener("change", onPreferenceChange);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("focusin", finishIntro);
+    };
+  }, [introActive, finishIntro]);
+
   useEffect(() => {
     const open = () => setWesMindOpen(true);
     window.addEventListener("open-wesmind", open);
@@ -42,50 +77,21 @@ function App() {
   }, []);
   return (
     <>
-      <AnimatePresence>
-        {isLoading && (
-          <motion.div
-            className={
-              introStage === "reveal"
-                ? "portfolio-loader portfolio-loader-reveal"
-                : "portfolio-loader"
-            }
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.45 }}
-          >
-            {introStage === "dots" ? (
-              <>
-                <LoadingThreeDotsJumping />
-                <span className="portfolio-loader-label">
-                  Preparing your experience
-                </span>
-              </>
-            ) : introStage === "greeting" ? (
-              <motion.div className="portfolio-greeting" aria-label="hi...">
-                {Array.from("Hi...").map((character, index) => (
-                  <motion.span
-                    key={`${character}-${index}`}
-                    initial={{ opacity: 0, y: 18, filter: "blur(8px)" }}
-                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                    transition={{
-                      duration: 0.75,
-                      delay: index * 0.42,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                  >
-                    {character}
-                  </motion.span>
-                ))}
-              </motion.div>
-            ) : introStage === "welcome" ? (
-              <WelcomeTextReveal />
-            ) : (
-              <ShapeMorphReveal onComplete={() => setIsLoading(false)} />
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {introActive && (
+        <div
+          className={introStage === "reveal"
+            ? "portfolio-loader portfolio-loader-reveal"
+            : "portfolio-loader"}
+          aria-hidden="true"
+          onPointerDown={finishIntro}
+        >
+          {introStage === "welcome" ? (
+            <WelcomeTextReveal />
+          ) : (
+            <ShapeMorphReveal onComplete={finishIntro} />
+          )}
+        </div>
+      )}
       <Toaster position="bottom-right" richColors />
       <DevelopmentTicker />
       <SoftwarePortfolio />

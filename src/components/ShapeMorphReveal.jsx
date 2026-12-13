@@ -3,8 +3,8 @@ import { gsap } from "gsap";
 
 const POINT_COUNT = 10;
 const PATH_COUNT = 2;
-const POINT_DELAY = 0.28;
-const PATH_DELAY = 0.22;
+const POINT_DELAY = 0.12;
+const PATH_DELAY = 0.10;
 
 function createPath(points) {
   let d = `M 0 ${points[0]} C`;
@@ -42,7 +42,7 @@ export default function ShapeMorphReveal({ onComplete }) {
     const timeline = gsap.timeline({
       onUpdate: render,
       onComplete: () => onComplete?.(),
-      defaults: { duration: 0.95, ease: "power2.inOut" },
+      defaults: { duration: 0.58, ease: "power2.inOut" },
     });
 
     for (let pathIndex = PATH_COUNT - 1; pathIndex >= 0; pathIndex -= 1) {
@@ -53,7 +53,7 @@ export default function ShapeMorphReveal({ onComplete }) {
         timeline.to(
           points,
           { [pointIndex]: 0 },
-          pathDelay + Math.random() * POINT_DELAY
+          pathDelay + Math.sin((pointIndex / (POINT_COUNT - 1)) * Math.PI) * POINT_DELAY
         );
       }
     }
