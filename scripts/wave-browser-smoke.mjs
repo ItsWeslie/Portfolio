@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+import process from "node:process";
+
+const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
+const browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-gpu-sandbox"] });
+const url = "http://127.0.0.1:4173/?preview=parametric-wave";
+await mkdir("wave-screenshots", { recursive: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(url);
+  const canvas = page.locator(".wave-scene canvas");
+  await canvas.waitFor({ state: "visible", timeout: 25000 });
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector(".wave-scene canvas");
+    return canvas?.getContext("webgl2") && canvas.width > 0 && canvas.height > 0;
+  });
+  await page.waitForTimeout(1200);
+  assert.equal(await page.locator(".wave-fallback").count(), 0, "WebGL should render");
+  const before = await canvas.screenshot();
+  await page.waitForTimeout(650);
+  const after = await canvas.screenshot();
+  assert.notDeepEqual(before, after, "Animated scene should change pixels");
+  const bounds = await canvas.boundingBox();
+  await page.mouse.move(bounds.x + bounds.width * 0.7, bounds.y + bounds.height * 0.5);
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Pause motion" }).click();
+  assert.equal(await page.getByRole("button", { name: "Play motion" }).count(), 1);
+  await page.screenshot({ path: "wave-screenshots/desktop-dark.png", fullPage: true });
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: "wave-screenshots/desktop-light.png", fullPage: true });
+  await page.getByRole("button", { name: "Play motion" }).click();
+  await page.locator('input[type="range"]').fill("1.5");
+  assert.equal(await page.locator("output").innerText(), "1.50×");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(450);
+  assert.match(await page.locator(".wave-stage-label").innerText(), /24 FINS/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await page.screenshot({ path: "wave-screenshots/mobile-light.png", fullPage: true });
+  assert.deepEqual(errors, []);
+  console.log("PASS: animated WebGL scene, pause/resume, speed, theme, mobile layout.");
+
+  const reduced = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1024, height: 768 } });
+  await reduced.goto(url);
+  await reduced.getByRole("button", { name: "Play motion" }).waitFor();
+  assert.equal(await reduced.getByRole("button", { name: "Play motion" }).isDisabled(), true);
+  await reduced.close();
+  console.log("PASS: reduced-motion controls.");
+
+  const fallback = await browser.newPage();
+  await fallback.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === "webgl" || type === "webgl2" ? null : original.call(this, type, ...args);
+    };
+  });
+  await fallback.goto(url);
+  await fallback.locator(".wave-fallback").waitFor();
+  assert.equal(await fallback.locator(".wave-scene canvas").count(), 0);
+  await fallback.screenshot({ path: "wave-screenshots/fallback.png", fullPage: true });
+  await fallback.close();
+  console.log("PASS: unavailable-WebGL fallback.");
+
+  await page.goto("http://127.0.0.1:4173/");
+  await page.locator("#home").waitFor();
+  assert.equal(await page.locator(".wave-lab").count(), 0);
+  console.log("PASS: normal portfolio remains separate from the design lab.");
+} finally {
+  await browser.close();
+}

@@ -32,3 +32,28 @@ jobs:
         run: npm run build
       - name: ESLint
         run: npm run lint
+      - name: Install preview browser
+        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wave-browser" --no-save --package-lock=false playwright@1.51.1
+          "$RUNNER_TEMP/wave-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser smoke test and capture 3D previews
+        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/wave-browser/node_modules/playwright/index.mjs
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/wave-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/wave-browser-smoke.mjs
+      - name: Upload 3D preview screenshots
+        if: always() && github.ref == 'refs/heads/feature/immersive-3d-portfolio'
+        uses: actions/upload-artifact@v4
+        with:
+          name: parametric-wave-preview
+          path: wave-screenshots/
+          if-no-files-found: ignore

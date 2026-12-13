@@ -11,7 +11,7 @@ function SceneCamera({ onLost, reducedMotion }) {
   const { gl, camera, size } = useThree();
   useEffect(() => {
     // Fit the complete sculpture at narrow aspect ratios; orbit keeps the same target.
-    const distance = Math.max(11, 10 / Math.max(size.width / size.height, 0.65));
+    const distance = Math.max(8, 10 / Math.max(size.width / size.height, 0.65));
     camera.position.set(distance * 0.39, distance * 0.27, distance * 0.88);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
