@@ -17,3 +17,7 @@ Run `npm test` and `npm run build` for validation.
 ## Production release
 
 See [.env.example](.env.example) for public frontend settings and [the release checklist](docs/RELEASE.md) for deployment, live service validation and rollback. Production-mode builds validate required settings and reject the dedicated CI mocks. The development marquee is visible in production and preview by default; set `VITE_SHOW_DEVELOPMENT_NOTICE=false` to hide it.
+
+## Weslie Studio / WesMind 2.0
+
+[Phase 1 architecture and requirements](docs/architecture/WESLIE-STUDIO-PHASE-1.md): proposed CMS, cloud storage, publication contracts and deferred RAG architecture. No backend implementation or provider provisioning yet.
