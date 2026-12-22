@@ -72,7 +72,31 @@ try {
   await certs.getByRole("link",{name:"Download",exact:true}).click();
   assert.ok((await pdfDownload).suggestedFilename().endsWith(".pdf"));
   await certs.getByRole("button",{name:/Live Image Certificate/}).click();
-  await certs.getByRole("button",{name:"View full certificate"}).click();
+  const viewCertificate = certs.getByRole("button",{name:"View full certificate"});
+  const downloadCertificate = certs.getByRole("link",{name:"Download",exact:true});
+  await viewCertificate.waitFor();
+  const assertCertificateActionLayout = async (desktop) => {
+    const [card, image, view, download] = await Promise.all([
+      certs.locator(".cert-preview").boundingBox(),
+      certs.locator(".cert-document").boundingBox(),
+      viewCertificate.boundingBox(),
+      downloadCertificate.boundingBox(),
+    ]);
+    assert.ok(card && image && view && download, "Certificate preview and actions are visible");
+    for (const action of [view, download]) {
+      assert.ok(action.y - (image.y + image.height) >= 16, "Certificate actions have breathing room below the image");
+      assert.ok(action.x >= card.x && action.x + action.width <= card.x + card.width + 1, "Certificate actions stay within the preview card");
+    }
+    if (desktop) {
+      assert.ok(Math.abs(view.y - download.y) <= 1, "View and Download align on the same row");
+      assert.ok(Math.abs(view.height - download.height) <= 1, "Certificate action heights match");
+    }
+  };
+  await assertCertificateActionLayout(true);
+  await page.setViewportSize({width:390,height:844});
+  await assertCertificateActionLayout(false);
+  await page.setViewportSize({width:1440,height:900});
+  await viewCertificate.click();
   await certs.locator("dialog[open]").waitFor();
   await certs.getByRole("button",{name:"Close certificate"}).click();
   await certs.getByRole("button",{name:/Certificate without upload/}).click();
