@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Download, Maximize2, Search, X, FileText, ExternalLink } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import useCertificateFile from "../features/public/useCertificateFile";
 import coreJava from "../assets/coreJava.png";
 import javaNptel from "../assets/javaNptel.png";
@@ -105,14 +106,19 @@ export default function CertificationVault({ certifications = localCertification
             </Button>
           ))}
         </div>
-        <label className="cert-sort">
-          Sort by
-          <select value={sort} onChange={(event) => updateFilters(query, category, event.target.value)}>
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-            <option value="title">A–Z</option>
-          </select>
-        </label>
+        <div className="cert-sort">
+          <span id="certificate-sort-label">Sort by</span>
+          <Select value={sort} onValueChange={(value) => updateFilters(query, category, value)}>
+            <SelectTrigger className="cert-sort-trigger" aria-labelledby="certificate-sort-label">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper" align="end" sideOffset={6}>
+              <SelectItem value="newest">Newest</SelectItem>
+              <SelectItem value="oldest">Oldest</SelectItem>
+              <SelectItem value="title">A–Z</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <div className="cert-results">
