@@ -76,10 +76,10 @@ export default function StudioSessionProvider({ children }) {
     setState({ status: "logout-failed", admin: null, message: "Sign-out could not be confirmed. Your session may still be active. Please retry." });
   }), [run, update]);
 
-  // A forbidden endpoint does not necessarily mean the admin session expired
-  // (for example, a rejected CSRF token). Recheck without replaying requests or
-  // remounting the screen if the same administrator is still authenticated.
-  const recheckForbidden = useCallback(verified => run(async (signal, current) => {
+  // Recheck on focus and forbidden responses without replaying requests or
+  // remounting forms if the same administrator is still authenticated. Returning
+  // from a native file chooser must not discard an in-progress selection.
+  const recheckSession = useCallback(verified => run(async (signal, current) => {
     const next = await restoreSession(studioAuth, signal);
     if (!current() || session.current !== verified) return;
     if (!next) {
@@ -100,7 +100,7 @@ export default function StudioSessionProvider({ children }) {
   // forbidden resource without creating a revalidation/remount loop.
   const request = useCallback(async (path, options = {}) => {
     const verified = session.current;
-    if (!verified || operation.current) throw new StudioApiError(401, "UNAUTHORIZED", "Admin session required.");
+    if (!verified) throw new StudioApiError(401, "UNAUTHORIZED", "Admin session required.");
     try {
       const data = await studioClient.request(path, { ...options, csrfToken: verified.csrfToken });
       if (session.current !== verified) throw new StudioApiError(401, "UNAUTHORIZED", "Admin session changed.");
@@ -108,19 +108,19 @@ export default function StudioSessionProvider({ children }) {
     } catch (error) {
       if (isSessionDenied(error) && session.current === verified) {
         if (error.status === 401) update(null, "Your session has expired. Please sign in again.");
-        else await recheckForbidden(verified);
+        else await recheckSession(verified);
       }
       throw error;
     }
-  }, [recheckForbidden, update]);
+  }, [recheckSession, update]);
 
   useEffect(() => {
     restore();
     const recheck = () => {
-      if (session.current && document.visibilityState === "visible") restore();
+      if (session.current && document.visibilityState === "visible") recheckSession(session.current);
     };
     const restoredPage = event => {
-      if (event.persisted && session.current) restore();
+      if (event.persisted && session.current) recheckSession(session.current);
     };
     window.addEventListener("focus", recheck);
     window.addEventListener("pageshow", restoredPage);
@@ -134,7 +134,7 @@ export default function StudioSessionProvider({ children }) {
       pending?.abort();
       session.current = null;
     };
-  }, [restore]);
+  }, [restore, recheckSession]);
 
   return (
     <StudioSessionContext.Provider value={{ ...state, busy, login, logout, restore, request }}>
