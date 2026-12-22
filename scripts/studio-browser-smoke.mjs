@@ -826,6 +826,8 @@ try {
   await page.screenshot({ path: "wave-screenshots/studio-education-form-dark.png" });
   await form.getByRole("button", { name: "Save changes" }).click();
   await form.waitFor({ state: "hidden" });
+  assert.equal(education.find(value => value.degree === "Computer Science Degree").specialization, "Artificial Intelligence");
+  await page.getByRole("heading", { name: "Education (13)" }).waitFor();
   await page.getByText("Artificial Intelligence", { exact: true }).waitFor();
   await page.setViewportSize({ width: 320, height: 700 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

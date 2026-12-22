@@ -54,7 +54,7 @@ export default function StudioCatalogList({ kind, state, disabled, onEdit, onVie
               <div className="studio-catalog-value"><span className="studio-media-mobile-label">{extraHeading}</span>
                 {certificate ? <span className={"studio-media-badge" + (item.documentId ? " studio-media-badge-ready" : "")}>{item.documentId ? "Attached" : "None"}</span>
                   : experience ? (item.currentJob ? <span className="studio-media-badge studio-media-badge-ready">Current</span> : "Not current")
-                  : item.specialization || "—"}
+                  : <span>{item.specialization || "—"}</span>}
               </div>
             </> : <div className="studio-catalog-value"><span className="studio-media-mobile-label">Order</span>{item.displayOrder}</div>}
             <div className="studio-media-actions">
