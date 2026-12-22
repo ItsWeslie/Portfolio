@@ -2,6 +2,7 @@ import { StudioApiError } from "./client.js";
 
 export const CATALOG_PAGE_SIZE = 10;
 export const CATALOG = {
+  resumes: { path: "/resumes", title: "Resume", singular: "resume", plural: "resumes", icon: "resume", description: "Manage resume versions and their PDF documents." },
   profiles: { path: "/profiles", title: "Profile", singular: "profile", plural: "profiles", icon: "profile", description: "Manage personal information, biography and portrait." },
   socialLinks: { path: "/social-links", title: "Social links", singular: "social link", plural: "social links", icon: "social", description: "Manage profile links and their display order." },
   categories: { path: "/technology-categories", title: "Technology categories", singular: "category", plural: "categories", icon: "categories", description: "Group the technologies in your portfolio." },
@@ -73,7 +74,7 @@ export const CONTENT_FIELDS = {
 
 export const hasContentFields = kind => Object.hasOwn(CONTENT_FIELDS, kind);
 export const isCareerKind = kind => ["certifications", "experiences", "education"].includes(kind);
-export const catalogTitle = (kind, item) => kind === "profiles" ? item.fullName : kind === "socialLinks" ? item.platform : kind === "projects" ? item.title : kind === "experiences" ? item.designation : kind === "education" ? item.degree : item.name;
+export const catalogTitle = (kind, item) => kind === "profiles" ? item.fullName : kind === "socialLinks" ? item.platform : (kind === "projects" || kind === "resumes") ? item.title : kind === "experiences" ? item.designation : kind === "education" ? item.degree : item.name;
 export const contentSubtitle = (kind, item) => kind === "profiles" ? item.designation || "" : kind === "certifications" ? item.issuer : kind === "experiences" ? item.company : item.institution;
 
 export function validLocalDate(value) {
@@ -144,6 +145,11 @@ export function parseCatalogItem(kind, item) {
   if (!Object.hasOwn(CATALOG, kind) || !id(item?.id) ||
       !timestamp(item.createdAt) || !timestamp(item.updatedAt)) throw invalid();
   if (hasContentFields(kind)) return parseContentItem(kind, item);
+  if (kind === "resumes") {
+    if (!named(item.title) || !id(item.documentId) || typeof item.active !== "boolean") throw invalid();
+    const { id: itemId, title, documentId, active, createdAt, updatedAt } = item;
+    return { id: itemId, title, documentId, active, createdAt, updatedAt };
+  }
   if (!order(item.displayOrder)) throw invalid();
   const { id: itemId, displayOrder, createdAt, updatedAt } = item;
   const common = { id: itemId, displayOrder, createdAt, updatedAt };
@@ -169,11 +175,14 @@ export function parseCatalogItem(kind, item) {
 }
 
 export function editableCatalogItem(kind, item) {
-  return kind !== "projects" || item.status === "DRAFT";
+  if (kind === "projects") return item.status === "DRAFT";
+  if (kind === "resumes") return item.active === false;
+  return true;
 }
 
 export function catalogForm(kind, item) {
   if (hasContentFields(kind)) return contentForm(kind, item);
+  if (kind === "resumes") return { title: item?.title ?? "", documentId: item?.documentId ?? null };
   const common = { displayOrder: String(item?.displayOrder ?? 0) };
   if (kind === "projects") return {
     ...common, title: item?.title ?? "", slug: item?.slug ?? "", description: item?.description ?? "",
@@ -194,6 +203,11 @@ export function validateCatalogForm(kind, values) {
   const required = (field, label) => {
     if (!named(values[field])) errors[field] = label + " is required (up to 150 characters).";
   };
+  if (kind === "resumes") {
+    required("title", "Title");
+    if (!id(values.documentId)) errors.documentId = "Select a PDF resume from the media library.";
+    return { errors, body: { title: typeof values.title === "string" ? values.title.trim() : "", documentId: values.documentId } };
+  }
   const displayOrder = Number(values.displayOrder);
   if (!/^\d+$/.test(values.displayOrder) || !order(displayOrder)) errors.displayOrder = "Enter a whole number from 0 to 2147483647.";
   let body = { displayOrder };
@@ -259,7 +273,7 @@ export async function saveCatalog(request, kind, item, body, signal) {
   const result = parseCatalogItem(kind, await request(CATALOG[kind].path + (item ? "/" + item.id : ""), {
     method: item ? "PUT" : "POST", body, signal,
   }));
-  if ((item && result.id !== item.id) || (kind === "projects" && result.status !== "DRAFT")) throw invalid();
+  if ((item && result.id !== item.id) || (kind === "projects" && result.status !== "DRAFT") || (kind === "resumes" && result.active)) throw invalid();
   return result;
 }
 
@@ -274,6 +288,8 @@ export function catalogError(error, kind, action) {
     : action === "create" ? "A selected item is no longer available, or the content API was not found. Refresh before retrying."
       : "This record or an associated item was not found. Refresh before retrying.";
   if (error?.status === 409) {
+    if (kind === "resumes" && action === "delete") return "An active resume cannot be deleted. Refresh to check its status.";
+    if (kind === "resumes" && action !== "list") return "An active resume cannot be edited, or the selected PDF is not ready. Refresh and check the selection.";
     if (action === "delete") return kind === "projects" ? "Only draft projects can be deleted. Refresh to check its status." : "This record may be in use. Remove its associations before deleting it.";
     if (action !== "list" && kind === "profiles") return "The selected portrait may not be ready, or the record has changed. Refresh and check the selection.";
     if (action !== "list" && kind === "socialLinks") return "The selected profile or link has changed. Refresh before retrying.";

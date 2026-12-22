@@ -21,19 +21,20 @@ export default function StudioCatalogDetails({ kind, item, technologies, profile
   const profile = kind === "profiles";
   const social = kind === "socialLinks";
   const certificate = kind === "certifications";
-  const mediaId = certificate ? item.documentId : item.imageId;
-  const media = useStudioMediaRecord(mediaId, certificate ? "certificate" : "image");
+  const resume = kind === "resumes";
+  const mediaId = certificate || resume ? item.documentId : item.imageId;
+  const media = useStudioMediaRecord(mediaId, resume ? "resume" : certificate ? "certificate" : "image");
   function mediaDetails() {
     if (!mediaId) return "None";
     if (media.status === "error") return "File details unavailable";
     if (media.status !== "ready") return "Loading file details…";
     return <span className="studio-catalog-detail-media">
       <span>{media.item.fileName}</span>
-      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setPreview(true)}>Preview {certificate ? "document" : profile ? "portrait" : "image"}</Button>
+      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setPreview(true)}>Preview {resume ? "PDF" : certificate ? "document" : profile ? "portrait" : "image"}</Button>
     </span>;
   }
   if (preview && media.item) return <StudioMediaPreview item={media.item} close={() => setPreview(false)} />;
-  return <StudioMediaDialog title={catalogTitle(kind, item)} description={content ? contentSubtitle(kind, item) : social ? profiles.find(profile => profile.id === item.profileId)?.fullName ?? "Unavailable profile" : "/" + item.slug} close={close} wide>
+  return <StudioMediaDialog title={catalogTitle(kind, item)} description={content ? contentSubtitle(kind, item) : social ? profiles.find(profile => profile.id === item.profileId)?.fullName ?? "Unavailable profile" : resume ? (item.active ? "Active resume" : "Inactive resume") : "/" + item.slug} close={close} wide>
     <dl className="studio-catalog-detail">
       {content ? CONTENT_FIELDS[kind].filter(field => !["fullName", "name", "issuer", "designation", "company", "degree", "institution"].includes(field.key)).map(field => {
         const value = item[field.key];
@@ -48,6 +49,10 @@ export default function StudioCatalogDetails({ kind, item, technologies, profile
         <Detail label="Profile">{profiles.find(profile => profile.id === item.profileId)?.fullName ?? "Unavailable profile"}</Detail>
         <Detail label="Display order">{item.displayOrder}</Detail>
         <Detail label="Profile URL" wide><ExternalLink url={item.url} /></Detail>
+      </> : resume ? <>
+        <Detail label="Status">{item.active ? "Active" : "Inactive"}</Detail>
+        <Detail label="Updated">{formatCatalogDate(item.updatedAt.slice(0, 10))}</Detail>
+        <Detail label="Resume PDF" wide>{mediaDetails()}</Detail>
       </> : <>
         <Detail label="Status">{item.status === "DRAFT" ? "Draft" : item.status}</Detail>
         <Detail label="Display order">{item.displayOrder}</Detail>

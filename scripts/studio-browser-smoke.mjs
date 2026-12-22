@@ -86,7 +86,11 @@ try {
   const socialLinks = [
     { ...catalogCommon(1, 0), profileId: 1, platform: "LinkedIn", url: "https://linkedin.com/in/example" },
   ];
-  const catalog = { "technology-categories": categories, technologies, projects, certifications, experiences, education, profiles, "social-links": socialLinks };
+  const resumes = [
+    { ...careerCommon(1), title: "Current resume", documentId: 15, active: true },
+    { ...careerCommon(2), title: "Previous resume", documentId: 15, active: false },
+  ];
+  const catalog = { resumes, "technology-categories": categories, technologies, projects, certifications, experiences, education, profiles, "social-links": socialLinks };
   let catalogSequence = 100;
   const cookie = (value, maxAge = "") => "STUDIO_SESSION=" + value + "; Path=/; HttpOnly; SameSite=Lax" + maxAge;
   const json = (route, status, data, setCookie) => route.fulfill({
@@ -155,24 +159,24 @@ try {
         }
         if (request.method() === "GET") return item ? json(route, 200, item) : fail(route, 404, "NOT_FOUND");
         assert.equal(request.method(), "DELETE");
-        if (certifications.some(value => value.documentId === id) || projects.some(value => value.imageId === id) || profiles.some(value => value.imageId === id)) return fail(route, 409, "CONFLICT");
+        if (certifications.some(value => value.documentId === id) || projects.some(value => value.imageId === id) || profiles.some(value => value.imageId === id) || resumes.some(value => value.documentId === id)) return fail(route, 409, "CONFLICT");
         mediaItems = mediaItems.filter(value => value.id !== id);
         mediaBytes.delete(id);
         return route.fulfill({ status: 204 });
       }
-      const catalogMatch = /^(technology-categories|technologies|projects|certifications|experiences|education|profiles|social-links)(?:\/(\d+))?$/.exec(contentPath);
+      const catalogMatch = /^(technology-categories|technologies|projects|certifications|experiences|education|profiles|social-links|resumes)(?:\/(\d+))?$/.exec(contentPath);
       if (catalogMatch) {
         const kind = catalogMatch[1], records = catalog[kind], itemId = Number(catalogMatch[2]);
         const item = records.find(record => record.id === itemId);
         const method = request.method();
         const career = ["certifications", "experiences", "education"].includes(kind);
-        const noOrder = career || kind === "profiles";
+        const noOrder = career || kind === "profiles" || kind === "resumes";
         if (partialFailure?.endpoint === kind) return fail(route, partialFailure.status, "MOCK_FAILURE");
         if (method === "GET" && catalogMatch[2]) return item ? json(route, 200, item) : fail(route, 404, "NOT_FOUND");
         if (method === "POST" || method === "PUT") {
           assert.equal(method === "PUT", !!catalogMatch[2]);
           if (method === "PUT" && !item) return fail(route, 404, "NOT_FOUND");
-          if (item?.status && item.status !== "DRAFT") return fail(route, 409, "CONFLICT");
+          if ((item?.status && item.status !== "DRAFT") || (kind === "resumes" && item?.active)) return fail(route, 409, "CONFLICT");
           const body = request.postDataJSON();
           const keys = kind === "projects" ? ["title", "slug", "description", "githubUrl", "liveUrl", "imageId", "displayOrder", "technologyIds"]
             : kind === "technologies" ? ["name", "categoryId", "iconKey", "displayOrder"]
@@ -181,7 +185,8 @@ try {
                   : kind === "education" ? ["institution", "degree", "specialization", "startDate", "endDate", "description"]
                     : kind === "profiles" ? ["fullName", "designation", "email", "location", "bio", "imageId"]
                       : kind === "social-links" ? ["profileId", "platform", "url", "displayOrder"]
-                        : ["name", "displayOrder"];
+                        : kind === "resumes" ? ["title", "documentId"]
+                          : ["name", "displayOrder"];
           assert.deepEqual(Object.keys(body).sort(), keys.sort());
           if (kind === "technologies" && !categories.some(value => value.id === body.categoryId)) return fail(route, 404, "NOT_FOUND");
           if (kind === "projects") {
@@ -195,12 +200,17 @@ try {
             if (kind === "certifications" && body.documentId !== null && !mediaItems.some(value => value.id === body.documentId && value.status === "READY" && (value.contentType.startsWith("image/") || value.contentType === "application/pdf"))) return fail(route, 409, "CONFLICT");
           } else if (kind === "profiles") {
             if (body.imageId !== null && !mediaItems.some(value => value.id === body.imageId && value.status === "READY" && value.contentType.startsWith("image/"))) return fail(route, 409, "CONFLICT");
+          } else if (kind === "resumes") {
+            const document = mediaItems.find(value => value.id === body.documentId);
+            if (!document) return fail(route, 404, "NOT_FOUND");
+            if (document.status !== "READY") return fail(route, 409, "CONFLICT");
+            if (document.contentType !== "application/pdf") return fail(route, 400, "BAD_REQUEST");
           } else if (kind === "social-links") {
             if (!profiles.some(value => value.id === body.profileId)) return fail(route, 404, "NOT_FOUND");
             assert.ok(body.url.startsWith("https://") && body.platform && body.displayOrder >= 0);
           } else if (records.some(value => value.id !== itemId && value.name === body.name && (kind !== "technologies" || value.categoryId === body.categoryId))) return fail(route, 409, "CONFLICT");
           const recordId = item?.id ?? ++catalogSequence;
-          const result = { ...(noOrder ? careerCommon(recordId) : catalogCommon(recordId, body.displayOrder)), ...body, ...(kind === "projects" ? { status: "DRAFT" } : {}) };
+          const result = { ...(noOrder ? careerCommon(recordId) : catalogCommon(recordId, body.displayOrder)), ...body, ...(kind === "projects" ? { status: "DRAFT" } : kind === "resumes" ? { active: false } : {}) };
           if (item) records[records.indexOf(item)] = result;
           else records.push(result);
           return json(route, method === "POST" ? 201 : 200, result);
@@ -208,6 +218,7 @@ try {
         if (method === "DELETE") {
           if (!item) return fail(route, 404, "NOT_FOUND");
           if ((kind === "projects" && item.status !== "DRAFT") ||
+              (kind === "resumes" && item.active) ||
               (kind === "technology-categories" && technologies.some(value => value.categoryId === itemId)) ||
               (kind === "technologies" && projects.some(value => value.technologyIds.includes(itemId))) ||
               (kind === "profiles" && socialLinks.some(value => value.profileId === itemId))) return fail(route, 409, "CONFLICT");
@@ -298,7 +309,7 @@ try {
 
   // Direct links, the old lab parameter and protected routes must not reveal
   // authenticated content, or load the portfolio UI.
-  for (const path of ["/studio", "/studio/login", "/studio/projects", "/studio?preview=parametric-wave", "/studio/dashboard", "/studio/media", "/studio/certifications", "/studio/experiences", "/studio/education", "/studio/profiles", "/studio/social-links"]) {
+  for (const path of ["/studio", "/studio/login", "/studio/projects", "/studio?preview=parametric-wave", "/studio/dashboard", "/studio/media", "/studio/certifications", "/studio/experiences", "/studio/education", "/studio/profiles", "/studio/social-links", "/studio/resumes"]) {
     await page.goto(origin + path);
     await waitLogin();
     assert.equal(await dashboardHeading.count(), 0);
@@ -978,6 +989,100 @@ try {
   await waitDashboard();
   await waitTotals({ ...totals, media: 11 });
   console.log("PASS: Studio profile and social-link CRUD, HTTPS and email validation, private portrait preview/download, relation conflict, media retention and responsive layout.");
+
+  // Phase 6.8: resume versions, required PDF, active-record protection,
+  // authenticated preview/download and document preservation.
+  await navigate("Resume");
+  await page.getByRole("heading", { name: "Resume (2)", exact: true }).waitFor();
+  assert.ok(await page.getByRole("button", { name: "Edit Current resume", exact: true }).isDisabled());
+  assert.ok(await page.getByRole("button", { name: "Delete Current resume", exact: true }).isDisabled());
+  await page.getByText("Active", { exact: true }).waitFor();
+  await page.getByText("Inactive", { exact: true }).waitFor();
+  form = await openCatalogForm("Add resume", "Add resume");
+  await form.getByRole("button", { name: "Create resume" }).click();
+  await form.getByText("Title is required (up to 150 characters).", { exact: true }).waitFor();
+  await form.getByText("Select a PDF resume from the media library.", { exact: true }).waitFor();
+  await form.getByLabel("Resume title").fill("Backend Engineer 2026");
+  await form.getByRole("button", { name: "Select PDF", exact: true }).click();
+  await picker.getByRole("button", { name: "Select resume.pdf" }).waitFor();
+  assert.equal(await picker.getByRole("button", { name: "Select architecture.png" }).count(), 0);
+  assert.equal(await picker.getByRole("button", { name: "Select pending.png" }).count(), 0);
+  await picker.getByRole("button", { name: "Select resume.pdf" }).click();
+  await form.getByText("resume.pdf", { exact: true }).waitFor();
+  assert.equal(await form.getByLabel("Resume title").inputValue(), "Backend Engineer 2026");
+  await page.screenshot({ path: "wave-screenshots/studio-resume-form-light.png" });
+  await form.getByRole("button", { name: "Create resume" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Resume (3)", exact: true }).waitFor();
+  const createdResume = resumes.find(value => value.title === "Backend Engineer 2026");
+  assert.equal(createdResume.active, false);
+  assert.equal(createdResume.documentId, 15);
+  await page.screenshot({ path: "wave-screenshots/studio-resume-light.png" });
+
+  let resumeDetails = await openCatalogForm("View Backend Engineer 2026", "Backend Engineer 2026");
+  await resumeDetails.getByText("resume.pdf", { exact: true }).waitFor();
+  await resumeDetails.getByRole("button", { name: "Preview PDF" }).click();
+  await preview.getByRole("button", { name: "Download" }).waitFor();
+  const resumeDownload = page.waitForEvent("download");
+  await preview.getByRole("button", { name: "Download" }).click();
+  assert.deepEqual(await readFile(await (await resumeDownload).path()), pdfBytes);
+  await preview.getByRole("button", { name: "Close", exact: true }).click();
+  await resumeDetails.waitFor();
+  await resumeDetails.getByRole("button", { name: "Close", exact: true }).click();
+
+  // Simulate a second uploaded PDF to test changing a resume's document.
+  const replacementPdf = asset(++mediaSequence, "resume-updated.pdf", "application/pdf", pdfBytes.length);
+  mediaItems.unshift(replacementPdf);
+  mediaBytes.set(replacementPdf.id, pdfBytes);
+  form = await openCatalogForm("Edit Backend Engineer 2026", "Edit resume");
+  await form.getByText("resume.pdf", { exact: true }).waitFor();
+  await form.getByRole("button", { name: "Change PDF" }).click();
+  await picker.getByRole("button", { name: "Select resume-updated.pdf" }).click();
+  await form.getByText("resume-updated.pdf", { exact: true }).waitFor();
+  await form.getByLabel("Resume title").fill("Backend Engineer 2026 updated");
+  await page.setViewportSize({ width: 320, height: 700 });
+  assert.ok(await form.evaluate(element => element.getBoundingClientRect().width <= innerWidth && element.getBoundingClientRect().height <= innerHeight));
+  await page.screenshot({ path: "wave-screenshots/studio-resume-form-mobile.png" });
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByText("Backend Engineer 2026 updated", { exact: true }).waitFor();
+  assert.equal(resumes.find(value => value.id === createdResume.id).documentId, replacementPdf.id);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: "wave-screenshots/studio-resume-mobile.png" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  await page.screenshot({ path: "wave-screenshots/studio-resume-dark.png" });
+
+  // An active state change on the server after opening an edit form is a conflict.
+  form = await openCatalogForm("Edit Backend Engineer 2026 updated", "Edit resume");
+  await form.getByText("resume-updated.pdf", { exact: true }).waitFor();
+  const updatedResume = resumes.find(value => value.id === createdResume.id);
+  updatedResume.active = true;
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await form.getByRole("alert").filter({ hasText: "An active resume cannot be edited" }).waitFor();
+  await form.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("heading", { name: "Resume (3)", exact: true }).waitFor();
+  assert.ok(await page.getByRole("button", { name: "Delete Backend Engineer 2026 updated", exact: true }).isDisabled());
+  updatedResume.active = false;
+  await page.getByRole("button", { name: "Refresh records" }).click();
+  await page.getByRole("heading", { name: "Resume (3)", exact: true }).waitFor();
+  deletion = await openCatalogForm("Delete Backend Engineer 2026 updated", "Delete resume");
+  await deletion.getByText("The PDF document will remain in the media library.").waitFor();
+  await deletion.getByRole("button", { name: "Delete resume", exact: true }).click();
+  await deletion.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Resume (2)", exact: true }).waitFor();
+  assert.ok(mediaItems.some(value => value.id === replacementPdf.id));
+  assert.ok(mediaItems.some(value => value.id === 15));
+  // Remove the artificial second upload after verifying record deletion retained it.
+  mediaItems = mediaItems.filter(value => value.id !== replacementPdf.id);
+  mediaBytes.delete(replacementPdf.id);
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+  await navigate("Overview");
+  await waitDashboard();
+  await waitTotals({ ...totals, media: 11 });
+  console.log("PASS: Studio resume CRUD, required ready PDF, replacement, private preview/download, active-state protection and media retention.");
 
   // An unauthorized content response clears protected UI immediately.
   contentDenied = true;

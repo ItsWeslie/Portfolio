@@ -8,8 +8,6 @@ import StudioShell from "@/layouts/StudioShell.jsx";
 import StudioDashboard from "./StudioDashboard.jsx";
 import StudioMedia from "./StudioMedia.jsx";
 import StudioCatalog from "./StudioCatalog.jsx";
-import StudioSection from "./StudioSection.jsx";
-import { STUDIO_SECTIONS } from "./navigation.js";
 import { STUDIO_BASE } from "./routing.js";
 
 function SessionRoutes() {
@@ -39,9 +37,7 @@ function SessionRoutes() {
         <Route path="/education" element={<StudioCatalog key="education" kind="education" />} />
         <Route path="/profiles" element={<StudioCatalog key="profiles" kind="profiles" />} />
         <Route path="/social-links" element={<StudioCatalog key="socialLinks" kind="socialLinks" />} />
-        {STUDIO_SECTIONS.filter(section => !["/dashboard", "/media", "/technology-categories", "/technologies", "/projects", "/certifications", "/experiences", "/education", "/profiles", "/social-links"].includes(section.path)).map(section => (
-          <Route key={section.path} path={section.path} element={<StudioSection section={section} />} />
-        ))}
+        <Route path="/resumes" element={<StudioCatalog key="resumes" kind="resumes" />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>

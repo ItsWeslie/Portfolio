@@ -122,16 +122,16 @@
 }
 
 /* Profile and social links use the same responsive record layout. */
-.studio-catalog-profiles { grid-template-columns: minmax(140px, 1.35fr) minmax(100px, 1fr) minmax(75px, .6fr) 112px; }
+.studio-catalog-profiles, .studio-catalog-resumes { grid-template-columns: minmax(140px, 1.35fr) minmax(100px, 1fr) minmax(75px, .6fr) 112px; }
 .studio-catalog-socialLinks { grid-template-columns: minmax(105px, 1fr) minmax(105px, 1fr) minmax(120px, 1.4fr) 50px 112px; }
 .studio-social-url a { color: var(--gold-ink); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .studio-social-url a:hover { text-decoration: underline; }
 @media (max-width: 1100px) and (min-width: 900px) {
-  .studio-catalog-profiles { grid-template-columns: minmax(115px, 1.2fr) minmax(95px, 1fr) minmax(65px, .6fr) 105px; }
+  .studio-catalog-profiles, .studio-catalog-resumes { grid-template-columns: minmax(115px, 1.2fr) minmax(95px, 1fr) minmax(65px, .6fr) 105px; }
   .studio-catalog-socialLinks { grid-template-columns: minmax(90px, 1fr) minmax(90px, 1fr) minmax(95px, 1.2fr) 42px 105px; }
 }
 @media (max-width: 720px) {
-  .studio-catalog-profiles, .studio-catalog-socialLinks { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .studio-catalog-profiles .studio-media-actions, .studio-catalog-socialLinks .studio-media-actions { grid-column: 1 / -1; justify-self: end; }
+  .studio-catalog-profiles, .studio-catalog-socialLinks, .studio-catalog-resumes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .studio-catalog-profiles .studio-media-actions, .studio-catalog-socialLinks .studio-media-actions, .studio-catalog-resumes .studio-media-actions { grid-column: 1 / -1; justify-self: end; }
   .studio-social-url { grid-column: 1 / -1; }
 }

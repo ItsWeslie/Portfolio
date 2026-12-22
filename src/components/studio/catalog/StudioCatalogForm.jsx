@@ -64,22 +64,23 @@ export default function StudioCatalogForm({ kind, item, state, close, onSaved, o
   const profile = kind === "profiles";
   const social = kind === "socialLinks";
   const certificate = kind === "certifications";
-  const mediaField = project || profile ? "imageId" : certificate ? "documentId" : null;
-  const mediaKind = certificate ? "certificate" : "image";
+  const resume = kind === "resumes";
+  const mediaField = project || profile ? "imageId" : certificate || resume ? "documentId" : null;
+  const mediaKind = resume ? "resume" : certificate ? "certificate" : "image";
   const mediaId = mediaField ? values[mediaField] : null;
-  const mediaLabel = certificate ? "document" : profile ? "portrait" : "image";
+  const mediaLabel = resume ? "PDF" : certificate ? "document" : profile ? "portrait" : "image";
   const media = useStudioMediaRecord(mediaId, mediaKind, selection);
-  const MediaIcon = certificate ? FileText : FileImage;
+  const MediaIcon = certificate || resume ? FileText : FileImage;
   const blocked = pending || busy;
 
   function change(field, value) {
     setValues(previous => ({
       ...previous, [field]: value,
-      ...(field === "title" && autoSlug ? { slug: makeSlug(value) } : {}),
+      ...(project && field === "title" && autoSlug ? { slug: makeSlug(value) } : {}),
       ...(field === "currentJob" && value ? { endDate: "" } : {}),
     }));
     setErrors(previous => ({ ...previous, [field]: undefined,
-      ...(field === "title" && autoSlug ? { slug: undefined } : {}),
+      ...(project && field === "title" && autoSlug ? { slug: undefined } : {}),
       ...(field === "currentJob" ? { endDate: undefined } : {}),
     }));
     setMessage("");
@@ -101,6 +102,7 @@ export default function StudioCatalogForm({ kind, item, state, close, onSaved, o
     if (kind === "technologies" && !state.categories.some(category => category.id === result.body.categoryId)) result.errors.categoryId = "Select an available category.";
     if (social && !state.profiles.some(profile => profile.id === result.body.profileId)) result.errors.profileId = "Select an available profile.";
     if (project && values.technologyIds.some(id => !state.technologies.some(tech => tech.id === id))) result.errors.technologyIds = "Remove unavailable technologies before saving.";
+    if (resume && mediaId && media.status !== "ready") result.errors.documentId = "Select an available PDF resume before saving.";
     setErrors(result.errors);
     setMessage("");
     if (Object.keys(result.errors).length) {
@@ -122,7 +124,8 @@ export default function StudioCatalogForm({ kind, item, state, close, onSaved, o
 
   return <StudioMediaDialog title={(item ? "Edit " : "Add ") + resource.singular}
     description={project ? "Projects are saved as drafts. Publishing is handled separately."
-      : content ? "Fill in the details. Fields marked optional can be left blank." : "Set the details and display order."}
+      : resume ? "Choose a ready PDF. New resumes are saved as inactive."
+        : content ? "Fill in the details. Fields marked optional can be left blank." : "Set the details and display order."}
     close={close} busy={pending} wide={project || content || social}>
     <form noValidate className="studio-media-dialog-form studio-catalog-form" onSubmit={submit}>
       <div className="studio-catalog-form-grid">
@@ -154,7 +157,9 @@ export default function StudioCatalogForm({ kind, item, state, close, onSaved, o
           </Field></div>
           <Field name="githubUrl" label="GitHub URL (optional)" errors={errors}><Input {...props("githubUrl")} type="url" maxLength={2048} placeholder="https://github.com/…" /></Field>
           <Field name="liveUrl" label="Live URL (optional)" errors={errors}><Input {...props("liveUrl")} type="url" maxLength={2048} placeholder="https://…" /></Field>
-        </> : social ? <>
+        </> : resume ? <div className="studio-catalog-full">
+          <Field name="title" label="Resume title" errors={errors}><Input {...props("title")} required maxLength={150} placeholder="Software Engineer — 2026" /></Field>
+        </div> : social ? <>
           <div className="studio-catalog-full"><Field name="profileId" label="Profile" errors={errors}>
             <select {...props("profileId")} required>
               <option value="">Select a profile</option>
@@ -177,21 +182,22 @@ export default function StudioCatalogForm({ kind, item, state, close, onSaved, o
             <Input {...props("iconKey")} maxLength={150} placeholder="java" />
           </Field>
         </>}
-        {!content && <Field name="displayOrder" label="Display order" errors={errors} hint="Lower numbers appear first.">
+        {!content && !resume && <Field name="displayOrder" label="Display order" errors={errors} hint="Lower numbers appear first.">
           <Input {...props("displayOrder")} required type="number" min={0} max={2147483647} step={1} />
         </Field>}
         {mediaField && <div className="studio-catalog-full">
           <div className="studio-catalog-field">
-            <span className="studio-catalog-label">{certificate ? "Certificate document (optional)" : profile ? "Profile portrait (optional)" : "Project image (optional)"}</span>
+            <span className="studio-catalog-label">{resume ? "Resume PDF" : certificate ? "Certificate document (optional)" : profile ? "Profile portrait (optional)" : "Project image (optional)"}</span>
             <div className="studio-catalog-image">
               <MediaIcon aria-hidden="true" size={21} />
-              <div><strong>{mediaId ? (media.item?.fileName || (certificate ? "Document #" : "Image #") + mediaId) : "No " + mediaLabel + " selected"}</strong>
+              <div><strong>{mediaId ? (media.item?.fileName || (certificate || resume ? "Document #" : "Image #") + mediaId) : "No " + mediaLabel + " selected"}</strong>
                 {media.status === "error" && <small>Unable to load {mediaLabel} details. Choose another {mediaLabel} if needed.</small>}</div>
               {mediaId && <Button type="button" variant="ghost" disabled={blocked} onClick={() => { change(mediaField, null); setSelection(null); }}>Remove</Button>}
               <Button type="button" variant="outline" disabled={blocked} onClick={() => setPicking(true)}>{(mediaId ? "Change " : "Select ") + mediaLabel}</Button>
             </div>
             {certificate && <small>Select a ready image or PDF from the media library.</small>}
             {profile && <small>Select a ready image from the media library.</small>}
+            {resume && <small>Only ready PDF documents are available for selection.</small>}
             {errors[mediaField] && <small className="studio-catalog-field-error">{errors[mediaField]}</small>}
           </div>
         </div>}

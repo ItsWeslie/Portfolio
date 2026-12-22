@@ -265,3 +265,52 @@ test("profile and social CRUD use exact API paths and preserve backend conflict 
   assert.match(catalogError(new StudioApiError(409, "CONFLICT", "secret"), "profiles", "delete"), /in use/);
   assert.match(catalogError(new StudioApiError(409, "CONFLICT", "secret"), "profiles", "update"), /portrait may not be ready/);
 });
+
+const resume = (extra = {}) => ({ ...careerCommon, title: "Backend Engineer — 2026", documentId: 15, active: false, ...extra });
+
+test("resume form sends only title and required PDF document ID, never the active flag", () => {
+  const item = resume();
+  assert.deepEqual(catalogForm("resumes", item), { title: item.title, documentId: 15 });
+  assert.deepEqual(validateCatalogForm("resumes", { ...catalogForm("resumes", item), title: " Resume ", active: true }), {
+    errors: {}, body: { title: "Resume", documentId: 15 },
+  });
+  const bad = validateCatalogForm("resumes", catalogForm("resumes"));
+  assert.deepEqual(Object.keys(bad.errors).sort(), ["documentId", "title"]);
+  for (const invalidId of [0, -1, "15", 1.5, undefined]) {
+    assert.ok(validateCatalogForm("resumes", { title: "Resume", documentId: invalidId }).errors.documentId);
+  }
+  assert.ok(validateCatalogForm("resumes", { title: "a".repeat(151), documentId: 15 }).errors.title);
+});
+
+test("resume response requires a valid document and boolean active state", () => {
+  const item = resume({ active: true });
+  assert.deepEqual(parseCatalogItem("resumes", { ...item, unexpected: "ignore" }), item);
+  assert.equal(catalogTitle("resumes", item), item.title);
+  assert.equal(editableCatalogItem("resumes", item), false);
+  assert.equal(editableCatalogItem("resumes", resume()), true);
+  for (const bad of [resume({ title: " " }), resume({ documentId: null }), resume({ active: "false" }), resume({ active: undefined })]) {
+    assert.throws(() => parseCatalogItem("resumes", bad), { code: "INVALID_RESPONSE" });
+  }
+});
+
+test("resume CRUD uses protected paths and rejects active mutations or unexpected active responses", async () => {
+  const item = resume();
+  const body = { title: item.title, documentId: item.documentId };
+  const requests = [];
+  const request = async (path, options) => {
+    requests.push([path, options.method ?? "GET"]);
+    if (options.method === "DELETE") return null;
+    if (options.method) { assert.deepEqual(options.body, body); return item; }
+    return page([item], 1);
+  };
+  assert.deepEqual((await listCatalog(request, "resumes")).items, [item]);
+  await saveCatalog(request, "resumes", null, body);
+  await saveCatalog(request, "resumes", item, body);
+  await removeCatalog(request, "resumes", item);
+  const active = resume({ active: true });
+  await assert.rejects(saveCatalog(request, "resumes", active, body), /Invalid catalog mutation/);
+  await assert.rejects(removeCatalog(request, "resumes", active), /Invalid catalog deletion/);
+  await assert.rejects(saveCatalog(async () => active, "resumes", null, body), { code: "INVALID_RESPONSE" });
+  assert.deepEqual(requests, [["/resumes", "GET"], ["/resumes", "POST"], ["/resumes/12", "PUT"], ["/resumes/12", "DELETE"]]);
+  assert.match(catalogError(new StudioApiError(409, "CONFLICT", "secret"), "resumes", "delete"), /active resume cannot be deleted/);
+});

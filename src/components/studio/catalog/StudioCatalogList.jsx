@@ -14,9 +14,10 @@ export default function StudioCatalogList({ kind, state, disabled, onEdit, onVie
   const career = isCareerKind(kind);
   const profile = kind === "profiles";
   const social = kind === "socialLinks";
+  const resume = kind === "resumes";
   const certificate = kind === "certifications";
   const experience = kind === "experiences";
-  const primaryHeading = social ? "Platform" : profile ? "Full name" : certificate ? "Certification" : experience ? "Role" : kind === "education" ? "Degree" : project ? "Project" : "Name";
+  const primaryHeading = resume ? "Resume" : social ? "Platform" : profile ? "Full name" : certificate ? "Certification" : experience ? "Role" : kind === "education" ? "Degree" : project ? "Project" : "Name";
   const extraHeading = certificate ? "Document" : experience ? "Status" : "Specialization";
   const categoryName = id => categories.find(category => category.id === id)?.name ?? "Unavailable category";
   const technologyName = id => technologies.find(item => item.id === id)?.name ?? "Unavailable technology";
@@ -28,7 +29,8 @@ export default function StudioCatalogList({ kind, state, disabled, onEdit, onVie
         {project && <><span>Technologies</span><span>Status</span></>}
         {profile && <><span>Location</span><span>Portrait</span></>}
         {social && <><span>Profile</span><span>URL</span></>}
-        {career ? <><span>Dates</span><span>{extraHeading}</span></> : !profile && <span>Order</span>}<span>Actions</span>
+        {resume && <><span>Updated</span><span>Status</span></>}
+        {career ? <><span>Dates</span><span>{extraHeading}</span></> : !profile && !resume && <span>Order</span>}<span>Actions</span>
       </div>
       <ul className="studio-media-files" aria-label={resource.title}>
         {data.items.map(item => {
@@ -58,6 +60,10 @@ export default function StudioCatalogList({ kind, state, disabled, onEdit, onVie
               <div className="studio-catalog-value"><span className="studio-media-mobile-label">Profile</span><span>{profiles.find(profile => profile.id === item.profileId)?.fullName ?? "Unavailable profile"}</span></div>
               <div className="studio-catalog-value studio-social-url"><span className="studio-media-mobile-label">URL</span><a href={item.url} target="_blank" rel="noopener noreferrer">{item.url}</a></div>
             </>}
+            {resume && <>
+              <div className="studio-catalog-value"><span className="studio-media-mobile-label">Updated</span><span>{formatCatalogDate(item.updatedAt.slice(0, 10))}</span></div>
+              <div className="studio-catalog-value"><span className="studio-media-mobile-label">Status</span><span className={"studio-media-badge " + (item.active ? "studio-media-badge-ready" : "studio-media-badge-pending")}>{item.active ? "Active" : "Inactive"}</span></div>
+            </>}
             {career ? <>
               <div className="studio-catalog-value studio-career-dates"><span className="studio-media-mobile-label">Dates</span>
                 <span>{certificate ? "Issued" : "From"}: {formatCatalogDate(certificate ? item.issuedDate : item.startDate)}</span>
@@ -68,12 +74,12 @@ export default function StudioCatalogList({ kind, state, disabled, onEdit, onVie
                   : experience ? (item.currentJob ? <span className="studio-media-badge studio-media-badge-ready">Current</span> : "Not current")
                   : <span>{item.specialization || "—"}</span>}
               </div>
-            </> : !profile && <div className="studio-catalog-value"><span className="studio-media-mobile-label">Order</span><span>{item.displayOrder}</span></div>}
+            </> : !profile && !resume && <div className="studio-catalog-value"><span className="studio-media-mobile-label">Order</span><span>{item.displayOrder}</span></div>}
             <div className="studio-media-actions">
-              {(project || career || profile || social) && <Button type="button" size="icon" variant="ghost" title="View details" aria-label={"View " + name} disabled={disabled} onClick={() => onView(item)}><Eye aria-hidden="true" /></Button>}
-              <Button type="button" size="icon" variant="ghost" title={editable ? "Edit" : "Only drafts can be edited"} aria-label={"Edit " + name}
+              {(project || career || profile || social || resume) && <Button type="button" size="icon" variant="ghost" title="View details" aria-label={"View " + name} disabled={disabled} onClick={() => onView(item)}><Eye aria-hidden="true" /></Button>}
+              <Button type="button" size="icon" variant="ghost" title={editable ? "Edit" : resume ? "Active resumes cannot be edited" : "Only drafts can be edited"} aria-label={"Edit " + name}
                 disabled={disabled || !editable} onClick={() => onEdit(item)}><Pencil aria-hidden="true" /></Button>
-              <Button type="button" size="icon" variant="ghost" title={editable ? "Delete" : "Only drafts can be deleted"} aria-label={"Delete " + name}
+              <Button type="button" size="icon" variant="ghost" title={editable ? "Delete" : resume ? "Active resumes cannot be deleted" : "Only drafts can be deleted"} aria-label={"Delete " + name}
                 disabled={disabled || !editable} onClick={() => onDelete(item)} className="studio-media-delete-button"><Trash2 aria-hidden="true" /></Button>
             </div>
           </li>;
