@@ -4,6 +4,7 @@ import { StudioApiError, createStudioClient } from "../src/services/studio/clien
 import {
   catalogForm, validateCatalogForm, makeSlug, validHttps, parseCatalogItem, listCatalog, catalogOptions,
   saveCatalog, removeCatalog, editableCatalogItem, catalogError,
+  validLocalDate, formatCatalogDate, catalogTitle,
 } from "../src/services/studio/catalog.js";
 
 const stamp = "2026-12-22T00:00:00Z";
@@ -122,4 +123,83 @@ test("mutation errors avoid exposing arbitrary backend messages and describe con
   assert.match(catalogError(new StudioApiError(409, "CONFLICT", "sensitive"), "projects", "update"), /draft/);
   assert.doesNotMatch(catalogError(new StudioApiError(500, "INTERNAL_SERVER_ERROR", "sensitive"), "projects", "create"), /sensitive/);
   assert.match(catalogError(new StudioApiError(404, "NOT_FOUND", "sensitive"), "technologies", "create"), /selected item/);
+});
+
+const careerCommon = { id: 12, createdAt: stamp, updatedAt: stamp };
+const certification = (extra = {}) => ({ ...careerCommon, name: "SAP Certified Associate", issuer: "SAP", issuedDate: "2025-02-28",
+  expiryDate: null, credentialId: "credential", credentialUrl: "https://example.com/credential", documentId: 15, ...extra });
+const experience = (extra = {}) => ({ ...careerCommon, company: "Example Company", designation: "Software Engineer", startDate: "2025-09-01",
+  endDate: null, description: null, currentJob: true, ...extra });
+const education = (extra = {}) => ({ ...careerCommon, institution: "Example University", degree: "B.E.", specialization: "Computer Science",
+  startDate: "2021-06-01", endDate: "2025-05-01", description: null, ...extra });
+
+test("career form payloads preserve optional dates, nullable metadata, and never include display order", () => {
+  for (const [kind, fixture] of [["certifications", certification()], ["experiences", experience()], ["education", education()]]) {
+    const { errors, body } = validateCatalogForm(kind, catalogForm(kind, fixture));
+    const { id, createdAt, updatedAt, ...dto } = fixture;
+    assert.deepEqual(errors, {});
+    assert.deepEqual(body, dto);
+    assert.deepEqual(parseCatalogItem(kind, { ...fixture, arbitrary: "ignored" }), fixture);
+    assert.equal(Object.hasOwn(body, "displayOrder"), false);
+    assert.equal(Object.hasOwn(body, "status"), false);
+    assert.ok(catalogTitle(kind, fixture));
+  }
+  const empty = validateCatalogForm("certifications", { ...catalogForm("certifications"), name: " A ", issuer: " B " });
+  assert.deepEqual(empty, { errors: {}, body: { name: "A", issuer: "B", issuedDate: null, expiryDate: null, credentialId: null, credentialUrl: null, documentId: null } });
+  const current = validateCatalogForm("experiences", { ...catalogForm("experiences"), company: "Company", designation: "Engineer" });
+  assert.equal(current.body.currentJob, false);
+  assert.equal(current.body.endDate, null);
+});
+
+test("calendar validation handles leap days and formats date-only values without local timezone shifts", () => {
+  assert.equal(validLocalDate("2024-02-29"), true);
+  assert.equal(validLocalDate("2025-02-29"), false);
+  assert.equal(validLocalDate("2025-04-31"), false);
+  assert.equal(validLocalDate("2025-2-01"), false);
+  assert.equal(validLocalDate("0000-01-01"), false);
+  assert.equal(validLocalDate("2025-01-01T00:00:00Z"), false);
+  assert.match(formatCatalogDate("2025-09-01"), /^1 Sep[t]? 2025$/);
+  assert.equal(formatCatalogDate(null), "—");
+});
+
+test("career validators reject impossible dates, reversed ranges, current-job end dates, invalid URLs and IDs", () => {
+  const cert = validateCatalogForm("certifications", { ...catalogForm("certifications", certification()), expiryDate: "2024-01-01",
+    credentialUrl: "http://example.com", documentId: -1, name: "", credentialId: "x".repeat(256) });
+  assert.deepEqual(Object.keys(cert.errors).sort(), ["credentialId", "credentialUrl", "documentId", "expiryDate", "name"]);
+  const role = validateCatalogForm("experiences", { ...catalogForm("experiences", experience()), endDate: "2026-10-01", designation: "x".repeat(151) });
+  assert.deepEqual(Object.keys(role.errors).sort(), ["designation", "endDate"]);
+  const school = validateCatalogForm("education", { ...catalogForm("education", education()), startDate: "2025-02-29", endDate: "2020-01-01" });
+  assert.ok(school.errors.startDate);
+  assert.ok(validateCatalogForm("education", { ...catalogForm("education", education()), endDate: "2020-01-01" }).errors.endDate);
+  assert.ok(validateCatalogForm("experiences", { ...catalogForm("experiences", experience()), currentJob: "true" }).errors.currentJob);
+});
+
+test("parse career responses strictly, including correct document IDs, HTTPS URLs and chronological attributes", () => {
+  for (const item of [certification({ documentId: 0 }), certification({ expiryDate: "2024-01-01" }),
+    certification({ credentialUrl: "http://example.com" }), certification({ name: " " })]) {
+    assert.throws(() => parseCatalogItem("certifications", item), { code: "INVALID_RESPONSE" });
+  }
+  assert.throws(() => parseCatalogItem("experiences", experience({ endDate: "2026-01-01" })), { code: "INVALID_RESPONSE" });
+  assert.throws(() => parseCatalogItem("experiences", experience({ currentJob: "false" })), { code: "INVALID_RESPONSE" });
+  assert.throws(() => parseCatalogItem("education", education({ endDate: "2020-01-01" })), { code: "INVALID_RESPONSE" });
+});
+
+test("career records use exact protected Spring DTO paths, pagination, PUT and DELETE", async () => {
+  for (const [kind, item] of [["certifications", certification()], ["experiences", experience()], ["education", education()]]) {
+    const endpoints = [];
+    const body = validateCatalogForm(kind, catalogForm(kind, item)).body;
+    const request = async (path, options) => {
+      endpoints.push([path, options.method ?? "GET"]);
+      if (options.method === "DELETE") return null;
+      if (options.method) { assert.deepEqual(options.body, body); return item; }
+      assert.deepEqual(options.query, { page: 0, size: 10 });
+      return page([item], 1);
+    };
+    assert.deepEqual((await listCatalog(request, kind)).items, [item]);
+    assert.deepEqual(await saveCatalog(request, kind, null, body), item);
+    assert.deepEqual(await saveCatalog(request, kind, item, body), item);
+    await removeCatalog(request, kind, item);
+    assert.deepEqual(endpoints, [["/" + kind, "GET"], ["/" + kind, "POST"], ["/" + kind + "/12", "PUT"], ["/" + kind + "/12", "DELETE"]]);
+  }
+  assert.match(catalogError(new StudioApiError(409, "CONFLICT", "secret"), "certifications", "update"), /document may not be ready/);
 });

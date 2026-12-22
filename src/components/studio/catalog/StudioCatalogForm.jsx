@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
-import { FileImage, LoaderCircle, Search } from "lucide-react";
+import { useState } from "react";
+import { FileImage, FileText, LoaderCircle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import useStudioSession from "@/hooks/studio/useStudioSession.js";
 import useStudioMediaTask from "@/hooks/studio/useStudioMediaTask.js";
-import { CATALOG, catalogError, catalogForm, makeSlug, saveCatalog, validateCatalogForm } from "@/services/studio/catalog.js";
-import { mediaMatchesKind, parseMedia } from "@/services/studio/media.js";
+import useStudioMediaRecord from "@/hooks/studio/useStudioMediaRecord.js";
+import { CAREER_FIELDS, CATALOG, catalogError, catalogForm, isCareerKind, makeSlug, saveCatalog, validateCatalogForm } from "@/services/studio/catalog.js";
 import StudioMediaDialog from "../media/StudioMediaDialog.jsx";
 import StudioMediaPicker from "../media/StudioMediaPicker.jsx";
 
@@ -57,34 +57,29 @@ export default function StudioCatalogForm({ kind, item, state, close, onSaved, o
   const [message, setMessage] = useState("");
   const [autoSlug, setAutoSlug] = useState(!item);
   const [picking, setPicking] = useState(false);
-  const [image, setImage] = useState(null);
-  const [imageUnavailable, setImageUnavailable] = useState(false);
+  const [selection, setSelection] = useState(null);
   const resource = CATALOG[kind];
   const project = kind === "projects";
+  const career = isCareerKind(kind);
+  const certificate = kind === "certifications";
+  const mediaField = project ? "imageId" : certificate ? "documentId" : null;
+  const mediaKind = certificate ? "certificate" : "image";
+  const mediaId = mediaField ? values[mediaField] : null;
+  const mediaLabel = certificate ? "document" : "image";
+  const media = useStudioMediaRecord(mediaId, mediaKind, selection);
+  const MediaIcon = certificate ? FileText : FileImage;
   const blocked = pending || busy;
-
-  // Resolve a previously selected media ID without loading the actual file bytes.
-  useEffect(() => {
-    if (!item?.imageId) return;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
-    let active = true;
-    request("/media/" + item.imageId, { signal: controller.signal }).then(result => {
-      if (!active) return;
-      const media = parseMedia(result);
-      if (media.id !== item.imageId || !mediaMatchesKind(media, "image")) throw new Error("Unavailable image");
-      setImage(previous => previous ?? media);
-    }).catch(() => { if (active) setImageUnavailable(true); })
-      .finally(() => clearTimeout(timer));
-    return () => { active = false; clearTimeout(timer); controller.abort(); };
-  }, [item, request]);
 
   function change(field, value) {
     setValues(previous => ({
       ...previous, [field]: value,
       ...(field === "title" && autoSlug ? { slug: makeSlug(value) } : {}),
+      ...(field === "currentJob" && value ? { endDate: "" } : {}),
     }));
-    setErrors(previous => ({ ...previous, [field]: undefined, ...(field === "title" && autoSlug ? { slug: undefined } : {}) }));
+    setErrors(previous => ({ ...previous, [field]: undefined,
+      ...(field === "title" && autoSlug ? { slug: undefined } : {}),
+      ...(field === "currentJob" ? { endDate: undefined } : {}),
+    }));
     setMessage("");
   }
   function props(field) {
@@ -96,6 +91,11 @@ export default function StudioCatalogForm({ kind, item, state, close, onSaved, o
     event.preventDefault();
     if (blocked) return;
     const result = validateCatalogForm(kind, values);
+    for (const input of event.currentTarget.querySelectorAll('input[type="date"]')) {
+      if (input.validity.badInput || input.validity.rangeUnderflow || input.validity.rangeOverflow) {
+        result.errors[input.id.replace("catalog-", "")] = "Enter a valid date.";
+      }
+    }
     if (kind === "technologies" && !state.categories.some(category => category.id === result.body.categoryId)) result.errors.categoryId = "Select an available category.";
     if (project && values.technologyIds.some(id => !state.technologies.some(tech => tech.id === id))) result.errors.technologyIds = "Remove unavailable technologies before saving.";
     setErrors(result.errors);
@@ -113,16 +113,35 @@ export default function StudioCatalogForm({ kind, item, state, close, onSaved, o
     }
   }
 
-  if (picking) return <StudioMediaPicker kind="image" close={() => setPicking(false)} onSelect={media => {
-    setImage(media); setImageUnavailable(false); change("imageId", media.id);
+  if (picking) return <StudioMediaPicker kind={mediaKind} close={() => setPicking(false)} onSelect={item => {
+    setSelection(item); change(mediaField, item.id);
   }} />;
 
   return <StudioMediaDialog title={(item ? "Edit " : "Add ") + resource.singular}
-    description={project ? "Projects are saved as drafts. Publishing is handled separately." : "Set the details and display order."}
-    close={close} busy={pending} wide={project}>
+    description={project ? "Projects are saved as drafts. Publishing is handled separately."
+      : career ? "Fill in the details. Fields marked optional can be left blank." : "Set the details and display order."}
+    close={close} busy={pending} wide={project || career}>
     <form noValidate className="studio-media-dialog-form studio-catalog-form" onSubmit={submit}>
       <div className="studio-catalog-form-grid">
-        {project ? <>
+        {career ? CAREER_FIELDS[kind].filter(field => field.type !== "media").map(field => {
+          if (field.type === "checkbox") return <div className="studio-catalog-full" key={field.key}>
+            <label className="studio-catalog-check studio-career-current">
+              <input type="checkbox" checked={values[field.key]} disabled={blocked} onChange={event => change(field.key, event.target.checked)} />
+              <span>{field.label}</span>
+            </label>
+          </div>;
+          const optional = !field.required && field.type !== "checkbox";
+          const fieldProps = props(field.key);
+          return <div className={field.wide ? "studio-catalog-full" : undefined} key={field.key}>
+            <Field name={field.key} label={field.label + (optional ? " (optional)" : "")} errors={errors}
+              hint={field.key === "endDate" && values.currentJob ? "Current jobs do not have an end date." : undefined}>
+              {field.type === "textarea" ? <textarea {...fieldProps} maxLength={field.max} rows={4} />
+                : <Input {...fieldProps} type={field.type || "text"} required={field.required} maxLength={field.max}
+                    {...(field.type === "date" ? { min: "0001-01-01", max: "9999-12-31" } : {})}
+                    disabled={blocked || (field.key === "endDate" && values.currentJob)} />}
+            </Field>
+          </div>;
+        }) : project ? <>
           <Field name="title" label="Project title" errors={errors}><Input {...props("title")} required maxLength={150} placeholder="Portfolio website" /></Field>
           <Field name="slug" label="Slug" errors={errors} hint="Lowercase letters, numbers and hyphens.">
             <Input {...props("slug")} required maxLength={150} onChange={event => { setAutoSlug(false); change("slug", event.target.value); }} placeholder="portfolio-website" />
@@ -145,20 +164,21 @@ export default function StudioCatalogForm({ kind, item, state, close, onSaved, o
             <Input {...props("iconKey")} maxLength={150} placeholder="java" />
           </Field>
         </>}
-        <Field name="displayOrder" label="Display order" errors={errors} hint="Lower numbers appear first.">
+        {!career && <Field name="displayOrder" label="Display order" errors={errors} hint="Lower numbers appear first.">
           <Input {...props("displayOrder")} required type="number" min={0} max={2147483647} step={1} />
-        </Field>
-        {project && <div className="studio-catalog-full">
+        </Field>}
+        {mediaField && <div className="studio-catalog-full">
           <div className="studio-catalog-field">
-            <span className="studio-catalog-label">Project image (optional)</span>
+            <span className="studio-catalog-label">{certificate ? "Certificate document (optional)" : "Project image (optional)"}</span>
             <div className="studio-catalog-image">
-              <FileImage aria-hidden="true" size={21} />
-              <div><strong>{values.imageId ? (image?.id === values.imageId ? image.fileName : "Image #" + values.imageId) : "No image selected"}</strong>
-                {values.imageId && image?.id !== values.imageId && imageUnavailable && <small>Unable to load image details. Choose another image if needed.</small>}</div>
-              {values.imageId && <Button type="button" variant="ghost" disabled={blocked} onClick={() => { change("imageId", null); setImage(null); }}>Remove</Button>}
-              <Button type="button" variant="outline" disabled={blocked} onClick={() => setPicking(true)}>{values.imageId ? "Change image" : "Select image"}</Button>
+              <MediaIcon aria-hidden="true" size={21} />
+              <div><strong>{mediaId ? (media.item?.fileName || (certificate ? "Document #" : "Image #") + mediaId) : "No " + mediaLabel + " selected"}</strong>
+                {media.status === "error" && <small>Unable to load {mediaLabel} details. Choose another {mediaLabel} if needed.</small>}</div>
+              {mediaId && <Button type="button" variant="ghost" disabled={blocked} onClick={() => { change(mediaField, null); setSelection(null); }}>Remove</Button>}
+              <Button type="button" variant="outline" disabled={blocked} onClick={() => setPicking(true)}>{(mediaId ? "Change " : "Select ") + mediaLabel}</Button>
             </div>
-            {errors.imageId && <small className="studio-catalog-field-error">{errors.imageId}</small>}
+            {certificate && <small>Select a ready image or PDF from the media library.</small>}
+            {errors[mediaField] && <small className="studio-catalog-field-error">{errors[mediaField]}</small>}
           </div>
         </div>}
         {project && <div className="studio-catalog-full"><TechnologyChoices items={state.technologies} categories={state.categories}

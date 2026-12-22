@@ -54,6 +54,6 @@ export default function StudioCatalog({ kind }) {
       close={close} onSaved={saved} onAttemptFailed={() => state.refresh()} />}
     {modal?.type === "delete" && <StudioCatalogDelete kind={kind} item={modal.item} close={close}
       onDeleted={deleted} onAttemptFailed={() => state.refresh()} />}
-    {modal?.type === "view" && <StudioCatalogDetails item={modal.item} technologies={modal.options.technologies} close={close} />}
+    {modal?.type === "view" && <StudioCatalogDetails kind={kind} item={modal.item} technologies={modal.options.technologies} close={close} />}
   </div>;
 }

@@ -3,7 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import useStudioSession from "@/hooks/studio/useStudioSession.js";
 import useStudioMediaTask from "@/hooks/studio/useStudioMediaTask.js";
-import { CATALOG, catalogError, removeCatalog } from "@/services/studio/catalog.js";
+import { CATALOG, catalogError, catalogTitle, isCareerKind, removeCatalog } from "@/services/studio/catalog.js";
 import StudioMediaDialog from "../media/StudioMediaDialog.jsx";
 
 export default function StudioCatalogDelete({ kind, item, close, onDeleted, onAttemptFailed }) {
@@ -18,10 +18,11 @@ export default function StudioCatalogDelete({ kind, item, close, onDeleted, onAt
     else if (result) { setError(catalogError(result.error, kind, "delete")); onAttemptFailed(); }
   }
   return <StudioMediaDialog title={"Delete " + resource.singular}
-    description={'Permanently delete "' + (item.title ?? item.name) + '"? This cannot be undone.'}
+    description={'Permanently delete "' + catalogTitle(kind, item) + '"? This cannot be undone.'}
     close={close} busy={pending}>
-    <p className="studio-catalog-delete-note">{kind === "projects" ? "Associated technologies and media files will not be deleted."
-      : "Records used by other portfolio content may not be deleted until those associations are removed."}</p>
+    {(!isCareerKind(kind) || kind === "certifications") && <p className="studio-catalog-delete-note">{kind === "projects" ? "Associated technologies and media files will not be deleted."
+      : kind === "certifications" ? "The certificate document will remain in the media library."
+      : "Records used by other portfolio content may not be deleted until those associations are removed."}</p>}
     {error && <p role="alert" className="studio-media-message studio-media-error">{error}</p>}
     <div className="studio-media-dialog-buttons">
       <Button type="button" variant="outline" disabled={pending} onClick={close}>Cancel</Button>

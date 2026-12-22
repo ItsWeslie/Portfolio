@@ -92,3 +92,31 @@
   .studio-catalog-image { flex-wrap: wrap; }
   .studio-catalog-image > div { flex-basis: calc(100% - 38px); }
 }
+
+/* Career records follow the same list and modal layout as the catalog. */
+.studio-catalog-certifications,
+.studio-catalog-experiences,
+.studio-catalog-education {
+  grid-template-columns: minmax(155px, 1.3fr) minmax(145px, .9fr) minmax(80px, .7fr) 112px;
+}
+.studio-career-dates { display: grid; gap: 4px; }
+.studio-career-current { border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 10px 11px; }
+.studio-catalog-field input[type="date"] { color-scheme: light; }
+[data-theme="dark"] .studio-catalog-field input[type="date"] { color-scheme: dark; }
+.studio-catalog-detail-media { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.studio-catalog-detail-media > span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 1100px) and (min-width: 900px) {
+  .studio-catalog-certifications,
+  .studio-catalog-experiences,
+  .studio-catalog-education {
+    grid-template-columns: minmax(115px, 1.15fr) minmax(120px, 1fr) minmax(70px, .7fr) 105px;
+  }
+}
+@media (max-width: 720px) {
+  .studio-catalog-certifications,
+  .studio-catalog-experiences,
+  .studio-catalog-education { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .studio-catalog-certifications .studio-media-actions,
+  .studio-catalog-experiences .studio-media-actions,
+  .studio-catalog-education .studio-media-actions { grid-column: 1 / -1; justify-self: end; }
+}

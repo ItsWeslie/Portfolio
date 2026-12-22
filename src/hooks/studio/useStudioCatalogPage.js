@@ -23,7 +23,7 @@ export default function useStudioCatalogPage(kind) {
     const timeout = setTimeout(() => controller.abort(), 20000);
     Promise.all([
       listCatalog(request, kind, query.page, CATALOG_PAGE_SIZE, signal),
-      kind === "categories" ? [] : catalogOptions(request, "categories", signal),
+      ["technologies", "projects"].includes(kind) ? catalogOptions(request, "categories", signal) : [],
       kind === "projects" ? catalogOptions(request, "technologies", signal) : [],
     ]).then(([data, categories, technologies]) => {
       if (!active) return;

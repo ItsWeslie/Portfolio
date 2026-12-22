@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Eye, Inbox, LoaderCircle, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import StudioIcon from "@/components/studio/StudioIcons.jsx";
-import { CATALOG, editableCatalogItem } from "@/services/studio/catalog.js";
+import { CATALOG, catalogTitle, careerSubtitle, editableCatalogItem, formatCatalogDate, isCareerKind } from "@/services/studio/catalog.js";
 
 export default function StudioCatalogList({ kind, state, disabled, onEdit, onView, onDelete }) {
   const { status, data, categories, technologies, error, refresh, goTo } = state;
@@ -11,24 +11,29 @@ export default function StudioCatalogList({ kind, state, disabled, onEdit, onVie
   if (!data.items.length) return <div className="studio-media-state"><Inbox size={30} aria-hidden="true" /><p>No {resource.plural} yet.</p></div>;
   const project = kind === "projects";
   const technology = kind === "technologies";
+  const career = isCareerKind(kind);
+  const certificate = kind === "certifications";
+  const experience = kind === "experiences";
+  const primaryHeading = certificate ? "Certification" : experience ? "Role" : kind === "education" ? "Degree" : project ? "Project" : "Name";
+  const extraHeading = certificate ? "Document" : experience ? "Status" : "Specialization";
   const categoryName = id => categories.find(category => category.id === id)?.name ?? "Unavailable category";
   const technologyName = id => technologies.find(item => item.id === id)?.name ?? "Unavailable technology";
   return (
     <>
       <div className={"studio-catalog-row studio-media-table-heading studio-catalog-heading studio-catalog-" + kind} aria-hidden="true">
-        <span>{project ? "Project" : "Name"}</span>
+        <span>{primaryHeading}</span>
         {technology && <><span>Category</span><span>Icon key</span></>}
         {project && <><span>Technologies</span><span>Status</span></>}
-        <span>Order</span><span>Actions</span>
+        {career ? <><span>Dates</span><span>{extraHeading}</span></> : <span>Order</span>}<span>Actions</span>
       </div>
       <ul className="studio-media-files" aria-label={resource.title}>
         {data.items.map(item => {
-          const name = project ? item.title : item.name;
+          const name = catalogTitle(kind, item);
           const editable = editableCatalogItem(kind, item);
           return <li key={item.id} className={"studio-catalog-row studio-catalog-" + kind}>
             <div className="studio-catalog-name">
               <span className="studio-media-file-icon"><StudioIcon name={resource.icon} size={21} /></span>
-              <div><strong>{name}</strong>{project && <small title={item.slug}>/{item.slug}</small>}</div>
+              <div><strong>{name}</strong>{project && <small title={item.slug}>/{item.slug}</small>}{career && <small title={careerSubtitle(kind, item)}>{careerSubtitle(kind, item)}</small>}</div>
             </div>
             {technology && <>
               <div className="studio-catalog-value"><span className="studio-media-mobile-label">Category</span>{categoryName(item.categoryId)}</div>
@@ -41,9 +46,19 @@ export default function StudioCatalogList({ kind, state, disabled, onEdit, onVie
               </div>
               <div><span className="studio-media-mobile-label">Status</span><span className={"studio-media-badge " + (editable ? "studio-media-badge-pending" : "")}>{item.status === "DRAFT" ? "Draft" : item.status.toLowerCase().replaceAll("_", " ")}</span></div>
             </>}
-            <div className="studio-catalog-value"><span className="studio-media-mobile-label">Order</span>{item.displayOrder}</div>
+            {career ? <>
+              <div className="studio-catalog-value studio-career-dates"><span className="studio-media-mobile-label">Dates</span>
+                <span>{certificate ? "Issued" : "From"}: {formatCatalogDate(certificate ? item.issuedDate : item.startDate)}</span>
+                <span>{certificate ? "Expires" : "To"}: {experience && item.currentJob ? "Present" : formatCatalogDate(certificate ? item.expiryDate : item.endDate)}</span>
+              </div>
+              <div className="studio-catalog-value"><span className="studio-media-mobile-label">{extraHeading}</span>
+                {certificate ? <span className={"studio-media-badge" + (item.documentId ? " studio-media-badge-ready" : "")}>{item.documentId ? "Attached" : "None"}</span>
+                  : experience ? (item.currentJob ? <span className="studio-media-badge studio-media-badge-ready">Current</span> : "Not current")
+                  : item.specialization || "—"}
+              </div>
+            </> : <div className="studio-catalog-value"><span className="studio-media-mobile-label">Order</span>{item.displayOrder}</div>}
             <div className="studio-media-actions">
-              {project && <Button type="button" size="icon" variant="ghost" title="View project" aria-label={"View " + name} disabled={disabled} onClick={() => onView(item)}><Eye aria-hidden="true" /></Button>}
+              {(project || career) && <Button type="button" size="icon" variant="ghost" title="View details" aria-label={"View " + name} disabled={disabled} onClick={() => onView(item)}><Eye aria-hidden="true" /></Button>}
               <Button type="button" size="icon" variant="ghost" title={editable ? "Edit" : "Only drafts can be edited"} aria-label={"Edit " + name}
                 disabled={disabled || !editable} onClick={() => onEdit(item)}><Pencil aria-hidden="true" /></Button>
               <Button type="button" size="icon" variant="ghost" title={editable ? "Delete" : "Only drafts can be deleted"} aria-label={"Delete " + name}

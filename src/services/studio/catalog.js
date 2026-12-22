@@ -4,13 +4,16 @@ export const CATALOG_PAGE_SIZE = 10;
 export const CATALOG = {
   categories: { path: "/technology-categories", title: "Technology categories", singular: "category", plural: "categories", icon: "categories", description: "Group the technologies in your portfolio." },
   technologies: { path: "/technologies", title: "Technologies", singular: "technology", plural: "technologies", icon: "technologies", description: "Manage your technology stack and its categories." },
+  certifications: { path: "/certifications", title: "Certifications", singular: "certification", plural: "certifications", icon: "certifications", description: "Manage credentials and their supporting documents." },
+  experiences: { path: "/experiences", title: "Experience", singular: "experience", plural: "experience records", icon: "experience", description: "Manage your professional roles and responsibilities." },
+  education: { path: "/education", title: "Education", singular: "education record", plural: "education records", icon: "education", description: "Manage degrees, institutions and academic history." },
   projects: { path: "/projects", title: "Projects", singular: "project", plural: "projects", icon: "projects", description: "Manage project drafts, their images and associated technologies." },
 };
 
 const id = value => Number.isSafeInteger(value) && value > 0;
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
 const order = value => nonnegative(value) && value <= 2147483647;
-const named = value => typeof value === "string" && !!value.trim() && value.length <= 150;
+const named = (value, max = 150) => typeof value === "string" && !!value.trim() && value.length <= max;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const nullableText = (value, max) => value === null || (typeof value === "string" && value.length <= max);
 const timestamp = value => typeof value === "string" && Number.isFinite(Date.parse(value));
@@ -29,9 +32,107 @@ export function makeSlug(value) {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 150).replace(/-+$/, "");
 }
 
+// The career DTOs share the same CRUD flow, but have no display-order field.
+export const CAREER_FIELDS = {
+  certifications: [
+    { key: "name", label: "Certification name", required: true, max: 255, wide: true },
+    { key: "issuer", label: "Issuer", required: true, max: 255, wide: true },
+    { key: "issuedDate", label: "Issued date", type: "date" },
+    { key: "expiryDate", label: "Expiry date", type: "date" },
+    { key: "credentialId", label: "Credential ID", max: 255 },
+    { key: "credentialUrl", label: "Credential URL", type: "url", max: 2048 },
+    { key: "documentId", label: "Certificate document", type: "media", wide: true },
+  ],
+  experiences: [
+    { key: "company", label: "Company", required: true, max: 255 },
+    { key: "designation", label: "Designation", required: true, max: 150 },
+    { key: "currentJob", label: "Currently working here", type: "checkbox", wide: true },
+    { key: "startDate", label: "Start date", type: "date" },
+    { key: "endDate", label: "End date", type: "date" },
+    { key: "description", label: "Description", type: "textarea", max: 20000, wide: true },
+  ],
+  education: [
+    { key: "institution", label: "Institution", required: true, max: 255, wide: true },
+    { key: "degree", label: "Degree", required: true, max: 255 },
+    { key: "specialization", label: "Specialization", max: 255 },
+    { key: "startDate", label: "Start date", type: "date" },
+    { key: "endDate", label: "End date", type: "date" },
+    { key: "description", label: "Description", type: "textarea", max: 20000, wide: true },
+  ],
+};
+
+export const isCareerKind = kind => Object.hasOwn(CAREER_FIELDS, kind);
+export const catalogTitle = (kind, item) => kind === "projects" ? item.title : kind === "experiences" ? item.designation : kind === "education" ? item.degree : item.name;
+export const careerSubtitle = (kind, item) => kind === "certifications" ? item.issuer : kind === "experiences" ? item.company : item.institution;
+
+export function validLocalDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
+  const date = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+const dateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const formatCatalogDate = value => validLocalDate(value) ? dateFormatter.format(new Date(value + "T00:00:00Z")) : "—";
+
+function parseCareerItem(kind, item) {
+  const result = { id: item.id, createdAt: item.createdAt, updatedAt: item.updatedAt };
+  for (const field of CAREER_FIELDS[kind]) {
+    const value = item[field.key];
+    const valid = field.type === "checkbox" ? typeof value === "boolean"
+      : field.type === "media" ? value === null || id(value)
+      : field.type === "date" ? value === null || validLocalDate(value)
+      : field.type === "url" ? value === null || validHttps(value)
+      : field.required ? named(value, field.max) : nullableText(value, field.max);
+    if (!valid) throw invalid();
+    result[field.key] = value;
+  }
+  const start = kind === "certifications" ? result.issuedDate : result.startDate;
+  const end = kind === "certifications" ? result.expiryDate : result.endDate;
+  if ((start && end && end < start) || (result.currentJob && end)) throw invalid();
+  return result;
+}
+
+function careerForm(kind, item) {
+  return Object.fromEntries(CAREER_FIELDS[kind].map(field => [
+    field.key, item?.[field.key] ?? (field.type === "checkbox" ? false : field.type === "media" ? null : ""),
+  ]));
+}
+
+function validateCareerForm(kind, values) {
+  const errors = {}, body = {};
+  for (const field of CAREER_FIELDS[kind]) {
+    const value = values[field.key];
+    const label = field.label;
+    if (field.type === "checkbox") {
+      if (typeof value !== "boolean") errors[field.key] = "Choose whether this is a current job.";
+      body[field.key] = value;
+    } else if (field.type === "media") {
+      if (value !== null && !id(value)) errors[field.key] = "Choose a valid certificate document.";
+      body[field.key] = value;
+    } else if (field.type === "date") {
+      if (value !== "" && !validLocalDate(value)) errors[field.key] = "Enter a valid date.";
+      body[field.key] = value || null;
+    } else {
+      if (field.required && !named(value, field.max)) errors[field.key] = label + " is required (up to " + field.max + " characters).";
+      else if (typeof value !== "string" || value.length > field.max) errors[field.key] = "Use at most " + field.max + " characters.";
+      else if (field.type === "url" && value.trim() && !validHttps(value.trim())) errors[field.key] = "Enter a valid HTTPS URL without credentials.";
+      body[field.key] = typeof value === "string" ? value.trim() || null : null;
+    }
+  }
+  const start = kind === "certifications" ? "issuedDate" : "startDate";
+  const end = kind === "certifications" ? "expiryDate" : "endDate";
+  if (!errors[start] && !errors[end] && body[start] && body[end] && body[end] < body[start]) {
+    errors[end] = kind === "certifications" ? "Expiry date must not precede the issued date." : "End date must not precede the start date.";
+  }
+  if (kind === "experiences" && body.currentJob && body.endDate) errors.endDate = "Current jobs cannot have an end date.";
+  return { errors, body };
+}
+
 export function parseCatalogItem(kind, item) {
-  if (!Object.hasOwn(CATALOG, kind) || !id(item?.id) || !order(item.displayOrder) ||
+  if (!Object.hasOwn(CATALOG, kind) || !id(item?.id) ||
       !timestamp(item.createdAt) || !timestamp(item.updatedAt)) throw invalid();
+  if (isCareerKind(kind)) return parseCareerItem(kind, item);
+  if (!order(item.displayOrder)) throw invalid();
   const { id: itemId, displayOrder, createdAt, updatedAt } = item;
   const common = { id: itemId, displayOrder, createdAt, updatedAt };
   if (kind === "projects") {
@@ -56,6 +157,7 @@ export function editableCatalogItem(kind, item) {
 }
 
 export function catalogForm(kind, item) {
+  if (isCareerKind(kind)) return careerForm(kind, item);
   const common = { displayOrder: String(item?.displayOrder ?? 0) };
   if (kind === "projects") return {
     ...common, title: item?.title ?? "", slug: item?.slug ?? "", description: item?.description ?? "",
@@ -70,6 +172,7 @@ export function catalogForm(kind, item) {
 const optional = value => value.trim() || null;
 
 export function validateCatalogForm(kind, values) {
+  if (isCareerKind(kind)) return validateCareerForm(kind, values);
   const errors = {};
   const required = (field, label) => {
     if (!named(values[field])) errors[field] = label + " is required (up to 150 characters).";
@@ -149,6 +252,9 @@ export function catalogError(error, kind, action) {
       : "This record or an associated item was not found. Refresh before retrying.";
   if (error?.status === 409) {
     if (action === "delete") return kind === "projects" ? "Only draft projects can be deleted. Refresh to check its status." : "This record may be in use. Remove its associations before deleting it.";
+    if (action !== "list" && isCareerKind(kind)) return kind === "certifications"
+      ? "The selected document may not be ready, or the record has changed. Refresh and check the selection."
+      : "This record conflicts with its current state. Refresh before retrying.";
     if (action !== "list") return kind === "projects" ? "The slug is already in use, an image is not ready, or the project is no longer a draft."
       : "A record with this name may already exist. Check the name and category.";
   }

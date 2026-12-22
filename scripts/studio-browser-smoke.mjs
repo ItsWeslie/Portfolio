@@ -10,6 +10,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   const page = await context.newPage();
+  page.setDefaultTimeout(20000);
   const calls = [], unexpected = [], errors = [];
   const admin = { email: "admin@example.org", role: "ADMIN" };
   const password = "test-only-password";
@@ -67,14 +68,20 @@ try {
     slug: "project-" + (i + 1), description: "Sample portfolio project.", githubUrl: null, liveUrl: null,
     imageId: null, technologyIds: [1], status: i === 0 ? "PUBLISHED" : "DRAFT",
   }));
-  const catalog = { "technology-categories": categories, technologies, projects };
+  const careerCommon = id => ({ id, createdAt: stamp, updatedAt: stamp });
+  const certifications = [
+    { ...careerCommon(10), name: "SAP Certified Associate", issuer: "SAP", issuedDate: "2026-02-01", expiryDate: null, credentialId: null, credentialUrl: null, documentId: 15 },
+    { ...careerCommon(9), name: "Backend Development", issuer: "Example Academy", issuedDate: null, expiryDate: null, credentialId: null, credentialUrl: null, documentId: null },
+  ];
+  const experiences = [
+    { ...careerCommon(1), company: "Example Company", designation: "Developer Intern", startDate: "2025-01-01", endDate: "2025-06-01", description: null, currentJob: false },
+  ];
+  const education = Array.from({ length: 12 }, (_, i) => ({
+    ...careerCommon(i + 1), institution: "Example University", degree: "Degree " + (i + 1),
+    specialization: null, startDate: null, endDate: null, description: null,
+  }));
+  const catalog = { "technology-categories": categories, technologies, projects, certifications, experiences, education };
   let catalogSequence = 100;
-  const datasets = {
-    certifications: { count: 2, items: [
-      { id: 10, name: "SAP Certified Associate", issuer: "SAP" },
-      { id: 9, name: "Backend Development", issuer: "Example Academy" },
-    ] },
-  };
   const cookie = (value, maxAge = "") => "STUDIO_SESSION=" + value + "; Path=/; HttpOnly; SameSite=Lax" + maxAge;
   const json = (route, status, data, setCookie) => route.fulfill({
     status, contentType: "application/json", body: JSON.stringify(data),
@@ -142,16 +149,17 @@ try {
         }
         if (request.method() === "GET") return item ? json(route, 200, item) : fail(route, 404, "NOT_FOUND");
         assert.equal(request.method(), "DELETE");
-        if (id === 15) return fail(route, 409, "CONFLICT");
+        if (certifications.some(value => value.documentId === id) || projects.some(value => value.imageId === id)) return fail(route, 409, "CONFLICT");
         mediaItems = mediaItems.filter(value => value.id !== id);
         mediaBytes.delete(id);
         return route.fulfill({ status: 204 });
       }
-      const catalogMatch = /^(technology-categories|technologies|projects)(?:\/(\d+))?$/.exec(contentPath);
+      const catalogMatch = /^(technology-categories|technologies|projects|certifications|experiences|education)(?:\/(\d+))?$/.exec(contentPath);
       if (catalogMatch) {
         const kind = catalogMatch[1], records = catalog[kind], itemId = Number(catalogMatch[2]);
         const item = records.find(record => record.id === itemId);
         const method = request.method();
+        const career = ["certifications", "experiences", "education"].includes(kind);
         if (partialFailure?.endpoint === kind) return fail(route, partialFailure.status, "MOCK_FAILURE");
         if (method === "GET" && catalogMatch[2]) return item ? json(route, 200, item) : fail(route, 404, "NOT_FOUND");
         if (method === "POST" || method === "PUT") {
@@ -160,15 +168,25 @@ try {
           if (item?.status && item.status !== "DRAFT") return fail(route, 409, "CONFLICT");
           const body = request.postDataJSON();
           const keys = kind === "projects" ? ["title", "slug", "description", "githubUrl", "liveUrl", "imageId", "displayOrder", "technologyIds"]
-            : kind === "technologies" ? ["name", "categoryId", "iconKey", "displayOrder"] : ["name", "displayOrder"];
+            : kind === "technologies" ? ["name", "categoryId", "iconKey", "displayOrder"]
+              : kind === "certifications" ? ["name", "issuer", "issuedDate", "expiryDate", "credentialId", "credentialUrl", "documentId"]
+                : kind === "experiences" ? ["company", "designation", "startDate", "endDate", "description", "currentJob"]
+                  : kind === "education" ? ["institution", "degree", "specialization", "startDate", "endDate", "description"]
+                    : ["name", "displayOrder"];
           assert.deepEqual(Object.keys(body).sort(), keys.sort());
           if (kind === "technologies" && !categories.some(value => value.id === body.categoryId)) return fail(route, 404, "NOT_FOUND");
           if (kind === "projects") {
             if (body.technologyIds.some(id => !technologies.some(value => value.id === id))) return fail(route, 404, "NOT_FOUND");
             if (body.imageId !== null && !mediaItems.some(value => value.id === body.imageId && value.status === "READY" && value.contentType.startsWith("image/"))) return fail(route, 400, "BAD_REQUEST");
             if (projects.some(value => value.id !== itemId && value.slug === body.slug)) return fail(route, 409, "CONFLICT");
+          } else if (career) {
+            const start = kind === "certifications" ? body.issuedDate : body.startDate;
+            const end = kind === "certifications" ? body.expiryDate : body.endDate;
+            if (start && end && end < start || kind === "experiences" && body.currentJob && end) return fail(route, 400, "BAD_REQUEST");
+            if (kind === "certifications" && body.documentId !== null && !mediaItems.some(value => value.id === body.documentId && value.status === "READY" && (value.contentType.startsWith("image/") || value.contentType === "application/pdf"))) return fail(route, 409, "CONFLICT");
           } else if (records.some(value => value.id !== itemId && value.name === body.name && (kind !== "technologies" || value.categoryId === body.categoryId))) return fail(route, 409, "CONFLICT");
-          const result = { ...catalogCommon(item?.id ?? ++catalogSequence, body.displayOrder), ...body, ...(kind === "projects" ? { status: "DRAFT" } : {}) };
+          const recordId = item?.id ?? ++catalogSequence;
+          const result = { ...(career ? careerCommon(recordId) : catalogCommon(recordId, body.displayOrder)), ...body, ...(kind === "projects" ? { status: "DRAFT" } : {}) };
           if (item) records[records.indexOf(item)] = result;
           else records.push(result);
           return json(route, method === "POST" ? 201 : 200, result);
@@ -183,22 +201,20 @@ try {
         }
         assert.equal(method, "GET");
         const size = Number(url.searchParams.get("size")), number = Number(url.searchParams.get("page"));
-        assert.ok([1, 10, 100].includes(size));
+        assert.ok([1, 4, 10, 100].includes(size));
         assert.ok(Number.isInteger(number) && number >= 0);
-        const items = emptyContent ? [] : [...records].sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id);
+        const items = emptyContent ? [] : [...records].sort((a, b) => career ? b.id - a.id : a.displayOrder - b.displayOrder || a.id - b.id);
         return json(route, 200, { page: number, size, totalElements: items.length, totalPages: Math.ceil(items.length / size),
           items: items.slice(number * size, (number + 1) * size) });
       }
-      assert.ok(contentPath === "media" || Object.hasOwn(datasets, endpoint), "Unexpected content endpoint: " + endpoint);
+      assert.ok(contentPath === "media", "Unexpected content endpoint: " + endpoint);
       assert.equal(request.method(), "GET");
       const size = Number(url.searchParams.get("size"));
       const number = Number(url.searchParams.get("page"));
-      if (endpoint === "media") assert.ok([4, 10].includes(size));
-      else assert.equal(size, 4);
+      assert.ok([4, 10].includes(size));
       assert.ok(Number.isInteger(number) && number >= 0);
       if (partialFailure?.endpoint === endpoint) return fail(route, partialFailure.status, "MOCK_FAILURE");
-      const dataset = emptyContent ? { count: 0, items: [] }
-        : endpoint === "media" ? { count: mediaItems.length, items: mediaItems } : datasets[endpoint];
+      const dataset = emptyContent ? { count: 0, items: [] } : { count: mediaItems.length, items: mediaItems };
       return json(route, 200, { page: number, size, totalElements: dataset.count,
         totalPages: Math.ceil(dataset.count / size), items: dataset.items.slice(number * size, (number + 1) * size) });
     }
@@ -267,7 +283,7 @@ try {
 
   // Direct links, the old lab parameter and protected routes must not reveal
   // authenticated content, or load the portfolio UI.
-  for (const path of ["/studio", "/studio/login", "/studio/projects", "/studio?preview=parametric-wave", "/studio/dashboard", "/studio/media"]) {
+  for (const path of ["/studio", "/studio/login", "/studio/projects", "/studio?preview=parametric-wave", "/studio/dashboard", "/studio/media", "/studio/certifications", "/studio/experiences", "/studio/education"]) {
     await page.goto(origin + path);
     await waitLogin();
     assert.equal(await dashboardHeading.count(), 0);
@@ -381,8 +397,10 @@ try {
   await drawer.getByRole("link", { name: "Education", exact: true }).click();
   await drawer.waitFor({ state: "hidden" });
   await page.waitForURL(origin + "/studio/education");
-  await page.getByRole("heading", { name: "Education", exact: true }).waitFor();
-  await page.getByRole("link", { name: "Back to overview" }).click();
+  await page.getByRole("heading", { name: "Education (12)", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await drawer.getByRole("link", { name: "Overview", exact: true }).click();
+  await drawer.waitFor({ state: "hidden" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await waitDashboard();
   await waitTotals(totals);
@@ -665,6 +683,168 @@ try {
   await waitDashboard();
   await waitTotals({ ...totals, media: 11 });
   console.log("PASS: Studio categories, technologies and projects CRUD, validation, draft protection, image picker, relationships, conflicts and responsive layout.");
+
+  // Phase 6.6: career DTOs, date validation, certificate media and preservation.
+  await navigate("Certifications");
+  await page.getByRole("heading", { name: "Certifications (2)", exact: true }).waitFor();
+  form = await openCatalogForm("Add certification", "Add certification");
+  await form.getByRole("button", { name: "Create certification" }).click();
+  await form.getByRole("alert").filter({ hasText: "Check the highlighted fields" }).waitFor();
+  await form.getByLabel("Certification name").fill("Studio certification");
+  await form.getByLabel("Issuer", { exact: true }).fill("Example Academy");
+  await form.getByLabel("Issued date (optional)").fill("2026-02-01");
+  await form.getByLabel("Expiry date (optional)").fill("2025-01-01");
+  await form.getByRole("button", { name: "Create certification" }).click();
+  await form.getByText("Expiry date must not precede the issued date.", { exact: true }).waitFor();
+  await form.getByLabel("Expiry date (optional)").fill("2027-02-01");
+  await form.getByLabel("Credential ID (optional)").fill("TEST-123");
+  await form.getByLabel("Credential URL (optional)").fill("http://example.com/verify");
+  await form.getByRole("button", { name: "Create certification" }).click();
+  await form.getByText("Enter a valid HTTPS URL without credentials.", { exact: true }).waitFor();
+  await form.getByLabel("Credential URL (optional)").fill("https://example.com/verify");
+  await form.getByRole("button", { name: "Select document" }).click();
+  await picker.getByRole("button", { name: "Select resume.pdf" }).waitFor();
+  assert.equal(await picker.getByText("pending.png", { exact: true }).count(), 0);
+  await page.screenshot({ path: "wave-screenshots/studio-certification-picker.png" });
+  await picker.getByRole("button", { name: "Select resume.pdf" }).click();
+  await form.waitFor();
+  assert.equal(await form.getByLabel("Certification name").inputValue(), "Studio certification");
+  await form.getByText("resume.pdf", { exact: true }).waitFor();
+  await page.screenshot({ path: "wave-screenshots/studio-certification-form-light.png" });
+  await form.getByRole("button", { name: "Create certification" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Certifications (3)" }).waitFor();
+  const createdCertificate = certifications.find(value => value.name === "Studio certification");
+  assert.equal(createdCertificate.documentId, 15);
+  assert.equal(createdCertificate.issuedDate, "2026-02-01");
+  assert.equal(createdCertificate.expiryDate, "2027-02-01");
+  assert.equal(createdCertificate.credentialId, "TEST-123");
+  await page.screenshot({ path: "wave-screenshots/studio-certifications-light.png" });
+  let careerDetails = await openCatalogForm("View Studio certification", "Studio certification");
+  await careerDetails.getByText("resume.pdf", { exact: true }).waitFor();
+  await careerDetails.getByRole("button", { name: "Preview document" }).click();
+  await preview.getByRole("button", { name: "Download" }).waitFor();
+  const careerDownload = page.waitForEvent("download");
+  await preview.getByRole("button", { name: "Download" }).click();
+  assert.deepEqual(await readFile(await (await careerDownload).path()), pdfBytes);
+  await preview.getByRole("button", { name: "Close", exact: true }).click();
+  await careerDetails.waitFor();
+  await careerDetails.getByRole("button", { name: "Close", exact: true }).click();
+  form = await openCatalogForm("Edit Studio certification", "Edit certification");
+  await form.getByText("resume.pdf", { exact: true }).waitFor();
+  await form.getByLabel("Expiry date (optional)").fill("");
+  await form.getByRole("button", { name: "Change document" }).click();
+  await picker.getByRole("button", { name: "Select architecture.png" }).click();
+  await form.getByText("architecture.png", { exact: true }).waitFor();
+  await form.getByLabel("Certification name").fill("Studio certification updated");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByText("Studio certification updated", { exact: true }).waitFor();
+  assert.equal(certifications.find(value => value.id === createdCertificate.id).expiryDate, null);
+  assert.equal(certifications.find(value => value.id === createdCertificate.id).documentId, 13);
+  await page.setViewportSize({ width: 320, height: 700 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: "wave-screenshots/studio-certifications-mobile.png" });
+  form = await openCatalogForm("Edit Studio certification updated", "Edit certification");
+  assert.ok(await form.evaluate(element => element.getBoundingClientRect().width <= innerWidth && element.getBoundingClientRect().height <= innerHeight));
+  await page.screenshot({ path: "wave-screenshots/studio-certification-form-mobile.png" });
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  deletion = await openCatalogForm("Delete Studio certification updated", "Delete certification");
+  await deletion.getByText("The certificate document will remain in the media library.").waitFor();
+  await deletion.getByRole("button", { name: "Delete certification", exact: true }).click();
+  await deletion.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Certifications (2)" }).waitFor();
+  assert.ok(mediaItems.some(value => value.id === 13) && mediaItems.some(value => value.id === 15));
+
+  await navigate("Experience");
+  await page.getByRole("heading", { name: "Experience (1)" }).waitFor();
+  form = await openCatalogForm("Add experience", "Add experience");
+  await form.getByLabel("Company", { exact: true }).fill("Studio Test Company");
+  await form.getByLabel("Designation", { exact: true }).fill("Backend Engineer");
+  await form.getByLabel("Start date (optional)").fill("2026-09-01");
+  await form.getByLabel("End date (optional)").fill("2025-01-01");
+  await form.getByRole("button", { name: "Create experience" }).click();
+  await form.getByText("End date must not precede the start date.", { exact: true }).waitFor();
+  await form.getByRole("checkbox", { name: "Currently working here" }).check();
+  assert.equal(await form.getByLabel("End date (optional)").inputValue(), "");
+  assert.ok(await form.getByLabel("End date (optional)").isDisabled());
+  await form.getByLabel("Description (optional)").fill("Building backend services.");
+  await page.screenshot({ path: "wave-screenshots/studio-experience-form.png" });
+  await form.getByRole("button", { name: "Create experience" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Experience (2)" }).waitFor();
+  const createdExperience = experiences.find(value => value.designation === "Backend Engineer");
+  assert.equal(createdExperience.currentJob, true);
+  assert.equal(createdExperience.endDate, null);
+  await page.getByText("To: Present", { exact: true }).waitFor();
+  await page.screenshot({ path: "wave-screenshots/studio-experience-light.png" });
+  careerDetails = await openCatalogForm("View Backend Engineer", "Backend Engineer");
+  await careerDetails.getByText("Building backend services.", { exact: true }).waitFor();
+  await careerDetails.getByText("Present", { exact: true }).waitFor();
+  await careerDetails.getByRole("button", { name: "Close", exact: true }).click();
+  form = await openCatalogForm("Edit Backend Engineer", "Edit experience");
+  assert.ok(await form.getByRole("checkbox", { name: "Currently working here" }).isChecked());
+  await form.getByRole("checkbox", { name: "Currently working here" }).uncheck();
+  assert.ok(await form.getByLabel("End date (optional)").isEnabled());
+  await form.getByLabel("End date (optional)").fill("2026-12-01");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByText("To: 1 Dec 2026", { exact: true }).waitFor();
+  assert.equal(experiences.find(value => value.id === createdExperience.id).currentJob, false);
+  assert.equal(experiences.find(value => value.id === createdExperience.id).endDate, "2026-12-01");
+  deletion = await openCatalogForm("Delete Backend Engineer", "Delete experience");
+  await deletion.getByRole("button", { name: "Delete experience", exact: true }).click();
+  await deletion.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Experience (1)" }).waitFor();
+
+  await navigate("Education");
+  await page.getByRole("heading", { name: "Education (12)" }).waitFor();
+  await page.getByText("1–10 of 12 education records", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
+  await page.getByText("11–12 of 12 education records", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Previous page", exact: true }).click();
+  await page.getByText("1–10 of 12 education records", { exact: true }).waitFor();
+  form = await openCatalogForm("Add education record", "Add education record");
+  await form.getByLabel("Institution", { exact: true }).fill("Studio Test University");
+  await form.getByLabel("Degree", { exact: true }).fill("Computer Science Degree");
+  await form.getByLabel("Specialization (optional)").fill("Software Engineering");
+  await form.getByLabel("Start date (optional)").fill("2022-06-01");
+  await form.getByLabel("End date (optional)").fill("2026-05-01");
+  await form.getByLabel("Description (optional)").fill("Computer science and engineering.");
+  await form.getByRole("button", { name: "Create education record" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Education (13)" }).waitFor();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  await page.screenshot({ path: "wave-screenshots/studio-education-dark.png" });
+  careerDetails = await openCatalogForm("View Computer Science Degree", "Computer Science Degree");
+  await careerDetails.getByText("Computer science and engineering.", { exact: true }).waitFor();
+  await careerDetails.getByRole("button", { name: "Close", exact: true }).click();
+  form = await openCatalogForm("Edit Computer Science Degree", "Edit education record");
+  await form.getByLabel("Specialization (optional)").fill("Artificial Intelligence");
+  await page.screenshot({ path: "wave-screenshots/studio-education-form-dark.png" });
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByText("Artificial Intelligence", { exact: true }).waitFor();
+  await page.setViewportSize({ width: 320, height: 700 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: "wave-screenshots/studio-education-mobile.png" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  deletion = await openCatalogForm("Delete Computer Science Degree", "Delete education record");
+  await deletion.getByRole("button", { name: "Delete education record", exact: true }).click();
+  await deletion.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Education (12)" }).waitFor();
+  partialFailure = { endpoint: "education", status: 503 };
+  await page.getByRole("button", { name: "Refresh records" }).click();
+  await page.getByRole("alert").filter({ hasText: "Unable to load records" }).waitFor();
+  partialFailure = null;
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await page.getByRole("heading", { name: "Education (12)" }).waitFor();
+  await navigate("Overview");
+  await waitDashboard();
+  await waitTotals({ ...totals, media: 11 });
+  console.log("PASS: Studio career CRUD, date validation, current-job end-date handling, private PDF preview/download, certificate attachment replacement, pagination, retry and responsive layout.");
 
   // An unauthorized content response clears protected UI immediately.
   contentDenied = true;
