@@ -53,9 +53,23 @@ try {
     ...Array.from({ length: 6 }, (_, index) => asset(9 - index, "image-" + (9 - index) + ".png", "image/png", pngBytes.length)),
   ];
   const mediaBytes = new Map([[15, pdfBytes], [13, pngBytes], ...Array.from({ length: 6 }, (_, index) => [9 - index, pngBytes])]);
+  const catalogCommon = (id, displayOrder) => ({ id, displayOrder, createdAt: stamp, updatedAt: stamp });
+  const categories = [
+    { ...catalogCommon(1, 1), name: "Backend" },
+    { ...catalogCommon(2, 2), name: "Frontend" },
+  ];
+  const technologies = Array.from({ length: 24 }, (_, i) => ({
+    ...catalogCommon(i + 1, i + 1), name: i === 0 ? "Java" : i === 1 ? "React" : "Technology " + (i + 1),
+    categoryId: i % 2 + 1, iconKey: i === 0 ? "java" : null,
+  }));
+  const projects = Array.from({ length: 12 }, (_, i) => ({
+    ...catalogCommon(i + 1, i + 1), title: i === 0 ? "Published portfolio" : "Project " + (i + 1),
+    slug: "project-" + (i + 1), description: "Sample portfolio project.", githubUrl: null, liveUrl: null,
+    imageId: null, technologyIds: [1], status: i === 0 ? "PUBLISHED" : "DRAFT",
+  }));
+  const catalog = { "technology-categories": categories, technologies, projects };
+  let catalogSequence = 100;
   const datasets = {
-    projects: { count: 12, items: [{ id: 1, title: "Portfolio" }] },
-    technologies: { count: 24, items: [{ id: 2, name: "Java" }] },
     certifications: { count: 2, items: [
       { id: 10, name: "SAP Certified Associate", issuer: "SAP" },
       { id: 9, name: "Backend Development", issuer: "Example Academy" },
@@ -126,18 +140,61 @@ try {
           assert.ok(mediaBytes.has(id), "Missing mock fixture");
           return route.fulfill({ status: 200, contentType: item.contentType, body: mediaBytes.get(id) });
         }
+        if (request.method() === "GET") return item ? json(route, 200, item) : fail(route, 404, "NOT_FOUND");
         assert.equal(request.method(), "DELETE");
         if (id === 15) return fail(route, 409, "CONFLICT");
         mediaItems = mediaItems.filter(value => value.id !== id);
         mediaBytes.delete(id);
         return route.fulfill({ status: 204 });
       }
+      const catalogMatch = /^(technology-categories|technologies|projects)(?:\/(\d+))?$/.exec(contentPath);
+      if (catalogMatch) {
+        const kind = catalogMatch[1], records = catalog[kind], itemId = Number(catalogMatch[2]);
+        const item = records.find(record => record.id === itemId);
+        const method = request.method();
+        if (partialFailure?.endpoint === kind) return fail(route, partialFailure.status, "MOCK_FAILURE");
+        if (method === "GET" && catalogMatch[2]) return item ? json(route, 200, item) : fail(route, 404, "NOT_FOUND");
+        if (method === "POST" || method === "PUT") {
+          assert.equal(method === "PUT", !!catalogMatch[2]);
+          if (method === "PUT" && !item) return fail(route, 404, "NOT_FOUND");
+          if (item?.status && item.status !== "DRAFT") return fail(route, 409, "CONFLICT");
+          const body = request.postDataJSON();
+          const keys = kind === "projects" ? ["title", "slug", "description", "githubUrl", "liveUrl", "imageId", "displayOrder", "technologyIds"]
+            : kind === "technologies" ? ["name", "categoryId", "iconKey", "displayOrder"] : ["name", "displayOrder"];
+          assert.deepEqual(Object.keys(body).sort(), keys.sort());
+          if (kind === "technologies" && !categories.some(value => value.id === body.categoryId)) return fail(route, 404, "NOT_FOUND");
+          if (kind === "projects") {
+            if (body.technologyIds.some(id => !technologies.some(value => value.id === id))) return fail(route, 404, "NOT_FOUND");
+            if (body.imageId !== null && !mediaItems.some(value => value.id === body.imageId && value.status === "READY" && value.contentType.startsWith("image/"))) return fail(route, 400, "BAD_REQUEST");
+            if (projects.some(value => value.id !== itemId && value.slug === body.slug)) return fail(route, 409, "CONFLICT");
+          } else if (records.some(value => value.id !== itemId && value.name === body.name && (kind !== "technologies" || value.categoryId === body.categoryId))) return fail(route, 409, "CONFLICT");
+          const result = { ...catalogCommon(item?.id ?? ++catalogSequence, body.displayOrder), ...body, ...(kind === "projects" ? { status: "DRAFT" } : {}) };
+          if (item) records[records.indexOf(item)] = result;
+          else records.push(result);
+          return json(route, method === "POST" ? 201 : 200, result);
+        }
+        if (method === "DELETE") {
+          if (!item) return fail(route, 404, "NOT_FOUND");
+          if ((kind === "projects" && item.status !== "DRAFT") ||
+              (kind === "technology-categories" && technologies.some(value => value.categoryId === itemId)) ||
+              (kind === "technologies" && projects.some(value => value.technologyIds.includes(itemId)))) return fail(route, 409, "CONFLICT");
+          records.splice(records.indexOf(item), 1);
+          return route.fulfill({ status: 204 });
+        }
+        assert.equal(method, "GET");
+        const size = Number(url.searchParams.get("size")), number = Number(url.searchParams.get("page"));
+        assert.ok([1, 10, 100].includes(size));
+        assert.ok(Number.isInteger(number) && number >= 0);
+        const items = emptyContent ? [] : [...records].sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id);
+        return json(route, 200, { page: number, size, totalElements: items.length, totalPages: Math.ceil(items.length / size),
+          items: items.slice(number * size, (number + 1) * size) });
+      }
       assert.ok(contentPath === "media" || Object.hasOwn(datasets, endpoint), "Unexpected content endpoint: " + endpoint);
       assert.equal(request.method(), "GET");
       const size = Number(url.searchParams.get("size"));
       const number = Number(url.searchParams.get("page"));
       if (endpoint === "media") assert.ok([4, 10].includes(size));
-      else assert.equal(size, ["projects", "technologies"].includes(endpoint) ? 1 : 4);
+      else assert.equal(size, 4);
       assert.ok(Number.isInteger(number) && number >= 0);
       if (partialFailure?.endpoint === endpoint) return fail(route, partialFailure.status, "MOCK_FAILURE");
       const dataset = emptyContent ? { count: 0, items: [] }
@@ -456,6 +513,158 @@ try {
   await waitDashboard();
   await waitTotals({ ...totals, media: 11 });
   console.log("PASS: Studio media pagination, storage checks, file validation, multipart private uploads, authenticated previews/downloads, deletion conflict, cleanup, retry and mobile layout.");
+
+  // Phase 6.5: create, update, associate, view and safely delete catalog content.
+  const navigate = async label => {
+    await sidebar.getByRole("link", { name: label, exact: true }).click();
+  };
+  const openCatalogForm = async (label, title) => {
+    await page.getByRole("button", { name: label, exact: true }).click();
+    const form = page.getByRole("dialog", { name: title, exact: true });
+    await form.waitFor();
+    return form;
+  };
+  await navigate("Tech categories");
+  await page.getByRole("heading", { name: "Technology categories (2)", exact: true }).waitFor();
+  let form = await openCatalogForm("Add category", "Add category");
+  await form.getByRole("button", { name: "Create category" }).click();
+  await form.getByRole("alert").filter({ hasText: "Check the highlighted fields" }).waitFor();
+  await form.getByLabel("Category name").fill("Backend");
+  await form.getByRole("button", { name: "Create category" }).click();
+  await form.getByRole("alert").filter({ hasText: "name may already exist" }).waitFor();
+  await form.getByLabel("Category name").fill("Test Platform");
+  await form.getByRole("button", { name: "Create category" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Technology categories (3)" }).waitFor();
+  form = await openCatalogForm("Edit Test Platform", "Edit category");
+  await form.getByLabel("Category name").fill("Test Platform tools");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByText("Test Platform tools", { exact: true }).waitFor();
+  await page.screenshot({ path: "wave-screenshots/studio-categories.png" });
+
+  await navigate("Technologies");
+  await page.getByRole("heading", { name: "Technologies (24)" }).waitFor();
+  await page.getByText("1–10 of 24 technologies", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
+  await page.getByText("11–20 of 24 technologies", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Previous page", exact: true }).click();
+  form = await openCatalogForm("Add technology", "Add technology");
+  await form.getByLabel("Technology name").fill("Testing Framework");
+  await form.getByLabel("Category", { exact: true }).selectOption({ label: "Test Platform tools" });
+  await form.getByLabel("Icon key (optional)").fill("test-framework");
+  await form.getByRole("button", { name: "Create technology" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Technologies (25)" }).waitFor();
+  form = await openCatalogForm("Edit Testing Framework", "Edit technology");
+  assert.equal(await form.getByLabel("Icon key (optional)").inputValue(), "test-framework");
+  await form.getByLabel("Technology name").fill("Testing Framework v2");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByText("Testing Framework v2", { exact: true }).waitFor();
+  await page.screenshot({ path: "wave-screenshots/studio-technologies.png" });
+
+  await navigate("Tech categories");
+  await page.getByText("Test Platform tools", { exact: true }).waitFor();
+  let deletion = await openCatalogForm("Delete Test Platform tools", "Delete category");
+  await deletion.getByRole("button", { name: "Delete category", exact: true }).click();
+  await deletion.getByRole("alert").filter({ hasText: "may be in use" }).waitFor();
+  await deletion.getByRole("button", { name: "Cancel" }).click();
+
+  await navigate("Projects");
+  await page.getByRole("heading", { name: "Projects (12)" }).waitFor();
+  assert.ok(await page.getByRole("button", { name: "Edit Published portfolio" }).isDisabled());
+  assert.ok(await page.getByRole("button", { name: "Delete Published portfolio" }).isDisabled());
+  form = await openCatalogForm("Add project", "Add project");
+  await form.getByLabel("Project title").fill("Studio Sample");
+  assert.equal(await form.getByLabel("Slug", { exact: true }).inputValue(), "studio-sample");
+  await form.getByLabel("Description (optional)").fill("A test project with linked technology and image.");
+  await form.getByLabel("GitHub URL (optional)").fill("http://github.com/example/demo");
+  await form.getByRole("button", { name: "Create draft" }).click();
+  await form.getByText("Enter a valid HTTPS URL", { exact: false }).waitFor();
+  await form.getByLabel("GitHub URL (optional)").fill("https://github.com/example/demo");
+  await form.getByLabel("Live URL (optional)").fill("https://example.com/demo");
+  await form.getByRole("checkbox", { name: /Testing Framework v2/ }).check();
+  await form.getByLabel("Search technologies").fill("Java");
+  await form.getByRole("checkbox", { name: /Java/ }).check();
+  await form.getByLabel("Search technologies").fill("");
+  await form.getByRole("button", { name: "Select image" }).click();
+  const picker = page.getByRole("dialog", { name: "Select media" });
+  await picker.waitFor();
+  await picker.getByRole("button", { name: "Select architecture.png" }).waitFor();
+  assert.equal(await picker.getByText("resume.pdf", { exact: true }).count(), 0);
+  assert.equal(await picker.getByText("pending.png", { exact: true }).count(), 0);
+  await page.screenshot({ path: "wave-screenshots/studio-project-media-picker.png" });
+  await picker.getByRole("button", { name: "Select architecture.png" }).click();
+  await form.waitFor();
+  assert.equal(await form.getByLabel("Project title").inputValue(), "Studio Sample");
+  await form.getByText("architecture.png", { exact: true }).waitFor();
+  assert.ok(await form.getByRole("checkbox", { name: /Testing Framework v2/ }).isChecked());
+  assert.ok(await form.getByRole("checkbox", { name: /Java/ }).isChecked());
+  await page.screenshot({ path: "wave-screenshots/studio-project-form.png" });
+  await form.getByRole("button", { name: "Create draft" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Projects (13)" }).waitFor();
+  const createdProject = projects.find(value => value.title === "Studio Sample");
+  assert.equal(createdProject.status, "DRAFT");
+  assert.equal(createdProject.imageId, 13);
+  assert.deepEqual(new Set(createdProject.technologyIds), new Set([1, technologies.find(value => value.name === "Testing Framework v2").id]));
+  await page.screenshot({ path: "wave-screenshots/studio-projects-dark.png" });
+
+  const details = await openCatalogForm("View Studio Sample", "Studio Sample");
+  await details.getByText("A test project with linked technology and image.", { exact: true }).waitFor();
+  await details.getByText("architecture.png", { exact: true }).waitFor();
+  await details.getByRole("button", { name: "Close", exact: true }).click();
+  form = await openCatalogForm("Edit Studio Sample", "Edit project");
+  assert.equal(await form.getByLabel("Slug", { exact: true }).inputValue(), "studio-sample");
+  await form.getByText("architecture.png", { exact: true }).waitFor();
+  await form.getByLabel("Project title").fill("Studio Sample Updated");
+  assert.equal(await form.getByLabel("Slug", { exact: true }).inputValue(), "studio-sample");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByText("Studio Sample Updated", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+  await page.screenshot({ path: "wave-screenshots/studio-projects-light.png" });
+  await page.setViewportSize({ width: 320, height: 700 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: "wave-screenshots/studio-projects-mobile.png" });
+  form = await openCatalogForm("Edit Studio Sample Updated", "Edit project");
+  assert.ok(await form.evaluate(element => element.getBoundingClientRect().width <= innerWidth && element.getBoundingClientRect().height <= innerHeight));
+  await page.screenshot({ path: "wave-screenshots/studio-project-form-mobile.png" });
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await navigate("Technologies");
+  await page.getByText("Testing Framework v2", { exact: true }).waitFor();
+  deletion = await openCatalogForm("Delete Testing Framework v2", "Delete technology");
+  await deletion.getByRole("button", { name: "Delete technology", exact: true }).click();
+  await deletion.getByRole("alert").filter({ hasText: "may be in use" }).waitFor();
+  await deletion.getByRole("button", { name: "Cancel" }).click();
+
+  await navigate("Projects");
+  await page.getByText("Studio Sample Updated", { exact: true }).waitFor();
+  deletion = await openCatalogForm("Delete Studio Sample Updated", "Delete project");
+  await deletion.getByRole("button", { name: "Delete project", exact: true }).click();
+  await deletion.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Projects (12)" }).waitFor();
+  assert.ok(mediaItems.some(value => value.id === 13));
+  await navigate("Technologies");
+  await page.getByText("Testing Framework v2", { exact: true }).waitFor();
+  deletion = await openCatalogForm("Delete Testing Framework v2", "Delete technology");
+  await deletion.getByRole("button", { name: "Delete technology", exact: true }).click();
+  await deletion.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Technologies (24)" }).waitFor();
+  await navigate("Tech categories");
+  await page.getByText("Test Platform tools", { exact: true }).waitFor();
+  deletion = await openCatalogForm("Delete Test Platform tools", "Delete category");
+  await deletion.getByRole("button", { name: "Delete category", exact: true }).click();
+  await deletion.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Technology categories (2)" }).waitFor();
+  await navigate("Overview");
+  await waitDashboard();
+  await waitTotals({ ...totals, media: 11 });
+  console.log("PASS: Studio categories, technologies and projects CRUD, validation, draft protection, image picker, relationships, conflicts and responsive layout.");
 
   // An unauthorized content response clears protected UI immediately.
   contentDenied = true;
