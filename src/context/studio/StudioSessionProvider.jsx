@@ -76,8 +76,28 @@ export default function StudioSessionProvider({ children }) {
     setState({ status: "logout-failed", admin: null, message: "Sign-out could not be confirmed. Your session may still be active. Please retry." });
   }), [run, update]);
 
-  // Future management screens use this protected client entry point. A denied
-  // request triggers session verification, and mutations are never replayed.
+  // A forbidden endpoint does not necessarily mean the admin session expired
+  // (for example, a rejected CSRF token). Recheck without replaying requests or
+  // remounting the screen if the same administrator is still authenticated.
+  const recheckForbidden = useCallback(verified => run(async (signal, current) => {
+    const next = await restoreSession(studioAuth, signal);
+    if (!current() || session.current !== verified) return;
+    if (!next) {
+      update(null, "Your session has expired. Please sign in again.");
+    } else if (next.admin.email !== verified.admin.email) {
+      update(next);
+    } else {
+      verified.csrfToken = next.csrfToken;
+    }
+  }, () => {
+    if (session.current !== verified) return;
+    session.current = null;
+    setState({ status: "unavailable", admin: null, message: "Unable to check your session. Check the backend connection and try again." });
+  }), [run, update]);
+
+  // Management screens use this protected entry point. Never replay mutations.
+  // A 401 ends access immediately; a 403 distinguishes expired sessions from a
+  // forbidden resource without creating a revalidation/remount loop.
   const request = useCallback(async (path, options = {}) => {
     const verified = session.current;
     if (!verified || operation.current) throw new StudioApiError(401, "UNAUTHORIZED", "Admin session required.");
@@ -86,10 +106,13 @@ export default function StudioSessionProvider({ children }) {
       if (session.current !== verified) throw new StudioApiError(401, "UNAUTHORIZED", "Admin session changed.");
       return data;
     } catch (error) {
-      if (isSessionDenied(error) && session.current === verified) await restore();
+      if (isSessionDenied(error) && session.current === verified) {
+        if (error.status === 401) update(null, "Your session has expired. Please sign in again.");
+        else await recheckForbidden(verified);
+      }
       throw error;
     }
-  }, [restore]);
+  }, [recheckForbidden, update]);
 
   useEffect(() => {
     restore();

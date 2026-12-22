@@ -14,6 +14,21 @@ try {
   const password = "test-only-password";
   let anonymous = null, authenticated = null, sequence = 0;
   let offline = false, logoutOffline = false, rateLimited = false, role = "ADMIN", loseCookie = false, forbidden = false;
+  let partialFailure = null, contentDenied = false, emptyContent = false;
+  const datasets = {
+    projects: { count: 12, items: [{ id: 1, title: "Portfolio" }] },
+    technologies: { count: 24, items: [{ id: 2, name: "Java" }] },
+    certifications: { count: 2, items: [
+      { id: 10, name: "SAP Certified Associate", issuer: "SAP" },
+      { id: 9, name: "Backend Development", issuer: "Example Academy" },
+    ] },
+    media: { count: 7, items: [
+      { id: 15, fileName: "resume.pdf", fileSize: 2048 },
+      { id: 14, fileName: "portrait.webp", fileSize: 1024 ** 2 },
+      { id: 13, fileName: "architecture.png", fileSize: 8192 },
+      { id: 12, fileName: "project-cover-with-a-very-long-file-name-to-test-the-layout.png", fileSize: 4096 },
+    ] },
+  };
   const cookie = (value, maxAge = "") => "STUDIO_SESSION=" + value + "; Path=/; HttpOnly; SameSite=Lax" + maxAge;
   const json = (route, status, data, setCookie) => route.fulfill({
     status, contentType: "application/json", body: JSON.stringify(data),
@@ -26,7 +41,7 @@ try {
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === origin && !url.pathname.startsWith("/api/")) return route.continue();
-    if (url.origin !== origin || !url.pathname.startsWith("/api/v1/admin/auth/")) {
+    if (url.origin !== origin || !url.pathname.startsWith("/api/v1/admin/")) {
       unexpected.push(url.origin + url.pathname);
       return route.abort();
     }
@@ -34,7 +49,21 @@ try {
     const headers = await request.allHeaders();
     const current = /(?:^|;\s*)STUDIO_SESSION=([^;]+)/.exec(headers.cookie || "")?.[1];
     const isAdmin = Boolean(authenticated && authenticated === current);
-    calls.push({ endpoint, method: request.method(), csrf: headers["x-csrf-token"], isAdmin });
+    const authRequest = url.pathname.startsWith("/api/v1/admin/auth/");
+    calls.push({ endpoint, method: request.method(), csrf: headers["x-csrf-token"], isAdmin, authRequest });
+    if (!authRequest) {
+      assert.ok(Object.hasOwn(datasets, endpoint), "Unexpected content endpoint: " + endpoint);
+      assert.equal(request.method(), "GET");
+      if (!isAdmin || contentDenied) return fail(route, 401, "UNAUTHORIZED");
+      assert.equal(headers["x-csrf-token"], undefined);
+      const size = ["projects", "technologies"].includes(endpoint) ? 1 : 4;
+      assert.equal(url.searchParams.get("page"), "0");
+      assert.equal(url.searchParams.get("size"), String(size));
+      if (partialFailure?.endpoint === endpoint) return fail(route, partialFailure.status, "MOCK_FAILURE");
+      const dataset = emptyContent ? { count: 0, items: [] } : datasets[endpoint];
+      return json(route, 200, { page: 0, size, totalElements: dataset.count,
+        totalPages: Math.ceil(dataset.count / size), items: dataset.items });
+    }
     if (offline) return route.abort();
     if (endpoint === "me") {
       if (forbidden) return fail(route, 403, "FORBIDDEN");
@@ -70,7 +99,7 @@ try {
   });
 
   const loginHeading = page.getByRole("heading", { name: "Welcome back." });
-  const dashboardHeading = page.getByRole("heading", { name: "Studio dashboard" });
+  const dashboardHeading = page.getByRole("heading", { name: "Overview", exact: true });
   const waitLogin = async () => {
     await page.waitForURL(origin + "/studio/login");
     await loginHeading.waitFor();
@@ -85,6 +114,14 @@ try {
     await dashboardHeading.waitFor();
     assert.equal(await page.getByText(admin.email, { exact: true }).count(), 1);
   };
+  const waitTotals = async expected => {
+    for (const [key, value] of Object.entries(expected)) {
+      await page.waitForFunction(({ key, value }) =>
+        document.querySelector('[data-testid="studio-total-' + key + '"]')?.textContent.trim() === String(value),
+        { key, value });
+    }
+  };
+  const totals = { projects: 12, technologies: 24, certifications: 2, media: 7 };
   const checkSessionNotStored = async () => {
     const browserData = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage }, cookies: document.cookie }));
     for (const secret of [admin.email, password, "STUDIO_SESSION", "before-guest", "after-admin"]) assert.ok(!browserData.includes(secret));
@@ -92,7 +129,7 @@ try {
 
   // Direct links, the old lab parameter and protected routes must not reveal
   // authenticated content, or load the portfolio UI.
-  for (const path of ["/studio", "/studio/login", "/studio/projects", "/studio?preview=parametric-wave", "/studio/dashboard"]) {
+  for (const path of ["/studio", "/studio/login", "/studio/projects", "/studio?preview=parametric-wave", "/studio/dashboard", "/studio/media"]) {
     await page.goto(origin + path);
     await waitLogin();
     assert.equal(await dashboardHeading.count(), 0);
@@ -137,11 +174,89 @@ try {
   const start = calls.length;
   await login();
   await waitDashboard();
-  assert.deepEqual(calls.slice(start).map(call => call.endpoint), ["csrf", "login", "me", "csrf"]);
-  assert.ok(calls.at(-1).isAdmin);
+  assert.deepEqual(calls.slice(start).filter(call => call.authRequest).map(call => call.endpoint), ["csrf", "login", "me", "csrf"]);
+  assert.ok(calls.filter(call => call.authRequest).at(-1).isAdmin);
+  await waitTotals(totals);
   assert.ok((await context.cookies()).some(item => item.name === "STUDIO_SESSION" && item.httpOnly && item.value === authenticated));
   await checkSessionNotStored();
-  await page.screenshot({ path: "wave-screenshots/studio-authenticated.png" });
+  await page.getByText("resume.pdf", { exact: true }).waitFor();
+  await page.getByText("SAP Certified Associate", { exact: true }).waitFor();
+  await page.screenshot({ path: "wave-screenshots/studio-dashboard-dark.png" });
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+  await page.screenshot({ path: "wave-screenshots/studio-dashboard-light.png" });
+
+  // Desktop navigation, the collapsed preference, active links, and deep links.
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await page.getByRole("button", { name: "Expand sidebar" }).waitFor();
+  await page.reload();
+  await waitDashboard();
+  await page.getByRole("button", { name: "Expand sidebar" }).waitFor();
+  await waitTotals(totals);
+  await page.screenshot({ path: "wave-screenshots/studio-dashboard-collapsed.png" });
+  const sidebar = page.getByRole("navigation", { name: "Studio navigation" });
+  await sidebar.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.waitForURL(origin + "/studio/projects");
+  await page.getByRole("heading", { name: "Projects", exact: true }).waitFor();
+  assert.equal(await sidebar.getByRole("link", { name: "Projects", exact: true }).getAttribute("aria-current"), "page");
+  await page.goto(origin + "/studio/media");
+  await page.getByRole("heading", { name: "Media library", exact: true }).waitFor();
+  await page.getByRole("link", { name: "Back to overview" }).click();
+  await waitDashboard();
+  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await waitTotals(totals);
+
+  // Errors in one endpoint must not convert every count to zero or retry
+  // indefinitely when the session is still valid.
+  partialFailure = { endpoint: "media", status: 403 };
+  const beforeForbidden = calls.filter(call => call.endpoint === "media").length;
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "Some content could not be loaded." }).waitFor();
+  await waitTotals({ projects: 12, technologies: 24, certifications: 2, media: "Unavailable" });
+  assert.equal(calls.filter(call => call.endpoint === "media").length, beforeForbidden + 1);
+  assert.equal(await dashboardHeading.count(), 1);
+  partialFailure = null;
+  emptyContent = true;
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await waitTotals({ projects: 0, technologies: 0, certifications: 0, media: 0 });
+  await page.getByText("No media files uploaded yet.", { exact: true }).waitFor();
+  await page.getByText("No certifications added yet.", { exact: true }).waitFor();
+  emptyContent = false;
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await waitTotals(totals);
+
+  // Responsive overview and accessible mobile navigation.
+  for (const width of [768, 390, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "No overflow at " + width);
+  }
+  await page.screenshot({ path: "wave-screenshots/studio-dashboard-mobile.png", fullPage: true });
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  const drawer = page.getByRole("dialog", { name: "Weslie Studio" });
+  await drawer.waitFor();
+  assert.ok(await drawer.evaluate(element => element.contains(document.activeElement)));
+  await page.screenshot({ path: "wave-screenshots/studio-mobile-navigation.png" });
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await drawer.getByRole("link", { name: "Education", exact: true }).click();
+  await drawer.waitFor({ state: "hidden" });
+  await page.waitForURL(origin + "/studio/education");
+  await page.getByRole("heading", { name: "Education", exact: true }).waitFor();
+  await page.getByRole("link", { name: "Back to overview" }).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await waitDashboard();
+  await waitTotals(totals);
+
+  // An unauthorized content response clears protected UI immediately.
+  contentDenied = true;
+  authenticated = null;
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await waitLogin();
+  await page.getByRole("alert").filter({ hasText: "Your session has expired." }).waitFor();
+  contentDenied = false;
+  await login();
+  await waitDashboard();
 
   await page.reload();
   await waitDashboard();
@@ -199,7 +314,7 @@ try {
   await page.locator(".sw-shell").waitFor();
   assert.deepEqual(unexpected, []);
   assert.deepEqual(errors, []);
-  console.log("PASS: Studio login, actual HttpOnly mock cookies, CSRF rotation, invalid credentials, rate limiting, missing cookie, reload, logout/retry, expiry, role enforcement, offline recovery, themes and mobile.");
+  console.log("PASS: Studio authentication, CSRF rotation, protected live-shaped overview totals, empty/error states, partial 403, content 401, sidebar persistence, routes, responsive dialog, logout/retry, expiry, themes and mobile.");
 } finally {
   await browser.close();
 }

@@ -4,18 +4,35 @@ import StudioSessionGate from "@/components/studio/StudioSessionGate.jsx";
 import StudioSessionProvider from "@/context/studio/StudioSessionProvider.jsx";
 import useStudioSession from "@/hooks/studio/useStudioSession.js";
 import StudioFrame from "@/layouts/StudioFrame.jsx";
+import StudioShell from "@/layouts/StudioShell.jsx";
 import StudioDashboard from "./StudioDashboard.jsx";
+import StudioSection from "./StudioSection.jsx";
+import { STUDIO_SECTIONS } from "./navigation.js";
 import { STUDIO_BASE } from "./routing.js";
 
 function SessionRoutes() {
-  const { status } = useStudioSession();
-  if (status !== "authenticated" && status !== "guest") return <StudioSessionGate />;
-  const authenticated = status === "authenticated";
+  const { status, admin } = useStudioSession();
+  if (status !== "authenticated" && status !== "guest") return <StudioFrame><StudioSessionGate /></StudioFrame>;
+  if (status === "guest") {
+    return (
+      <StudioFrame>
+        <Routes>
+          <Route path="/login" element={<StudioEntry />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </StudioFrame>
+    );
+  }
+
   return (
     <Routes>
-      <Route path="/login" element={authenticated ? <Navigate to="/dashboard" replace /> : <StudioEntry />} />
-      <Route path="/dashboard" element={authenticated ? <StudioDashboard /> : <Navigate to="/login" replace />} />
-      <Route path="*" element={<Navigate to={authenticated ? "/dashboard" : "/login"} replace />} />
+      <Route element={<StudioShell key={admin.email} />}>
+        <Route path="/dashboard" element={<StudioDashboard />} />
+        {STUDIO_SECTIONS.filter(section => section.path !== "/dashboard").map(section => (
+          <Route key={section.path} path={section.path} element={<StudioSection section={section} />} />
+        ))}
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Route>
     </Routes>
   );
 }
@@ -24,9 +41,7 @@ export default function StudioRoutes() {
   return (
     <BrowserRouter basename={STUDIO_BASE}>
       <StudioSessionProvider>
-        <StudioFrame>
-          <SessionRoutes />
-        </StudioFrame>
+        <SessionRoutes />
       </StudioSessionProvider>
     </BrowserRouter>
   );

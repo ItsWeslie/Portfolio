@@ -44,8 +44,7 @@
 }
 
 .studio-login,
-.studio-session-gate,
-.studio-dashboard {
+.studio-session-gate {
   gap: 20px;
 }
 .studio-login-icon {
@@ -125,10 +124,6 @@
 .studio-notice-error {
   border-color: var(--destructive);
   color: var(--text);
-}
-.studio-admin-email {
-  overflow-wrap: anywhere;
-  font-weight: 600;
 }
 .studio-spinner {
   animation: studio-spin 1s linear infinite;
