@@ -16,7 +16,7 @@ try {
   let anonymous = null, authenticated = null, sequence = 0;
   let offline = false, logoutOffline = false, rateLimited = false, role = "ADMIN", loseCookie = false, forbidden = false;
   let partialFailure = null, contentDenied = false, emptyContent = false;
-  let failUpload = false, storageOffline = false;
+  let failUpload = false, missingUpload = false, storageOffline = false;
   const pngBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAAFEklEQVR4nO3du20UURSA4WOLAgid0gCRCyAlsuQGaIDEkSMiR0TU4AaQiFwDEiUgOV0yl0AwaDzMzs7Onfs6j/+LCEAa7v11dPZhuPjz+6cAXlz2fgCgJIKGKwQNVwgarhA0XCFouELQcIWg4QpBw5U3vR8AaX79+Jb6R65v7mo8iU4XfPSt1o52t/NaOUHrUjXiUzzFTdAqdOn4mIOyCbonJR0fs1t2WtBvr97Ve5QcL4fn3o+QQG3Hx8yVzbscTRlKeTA8sKGsCboFcx3PjM+vv2yCrst6yjP6BzZB1+Is5SnNWfPRdxWOax7p/DsyoQvTec2VKBzVBF1MqJSnVGXNylFG2JpHSk6AoAtQcpfdaTgHVo4sGq5Qle7rBxN6P2o+pePJEPRO1Lyu1/mwciQj5Y26rB9M6DTUnKrxiRF0Amrep+W5EfRW1Jyj2ekR9CbUnK/NGRL0edRcSoOTJOgzqLms2udJ0GuouYaqp0rQJ1FzPfXOlqCXUXNtlU6YoOEKQS9gPLdR45wJeo6aWyp+2gT9H2pur+yZEzRcIehXjOdeCp48Qf9DzX2VOn+CFqFmHYrcAkHDFYJmPCuSfxcEDVeiB8141ibzRkIHTc065dxL6KDhT9ygGc+a7b6duEHDpaBBM57123dHQYOGVwQNVyIGzb5hxY6bihg0HAsXNOPZltT7Chc0fCNouBIraPYNi5JuLVbQcI+g4UqgoNk37Np+d2n/C9bL4Tn9YYB2Ak1oRBAlaPYN6zbeYJSgEQRBwxWChishgmaB9mHLPYYIGnEQNFwhaLhC0HCFoOEKQcMV/0Hznp0nZ2/Tf9AIhaDhCkHDFYKGKwQNVwgarhA0XCFouELQcIWg4crlw+1972cAirkUkYfbe7KGD68rB1nDgfk/BTY2/eX71+YPA+Q6+aKQgQ2LzrzLQdaw5eLz+w8bf6vdJYTv+LtxfXO3/hsS3odmWkO/tH8fWnjVCN32f1LIwIZCuR99kzVUKfNdDrKGEsk79ArWa3SX8LZdKlVZ886dA2ffs5OqXx9lD0F71b8PTdZoqdEX/MkabVTcoVd0Wa9Zo03bskBLrx/BYmCjkp4/U0jWKK7PynGszRLC1mHUxn1D9PzUN9MaRZT8pDAfnzUik5aVY1GNrNk6zNm+b4ielWMRewhSqQ56QNbYTvXKsSh/D2HrMCRp3xATE3qGgY0V9ib01O5pzZA2IXU8i8UJPcW0xoztoAdkjZHtlWPRxj2ErUO5HfuG+JjQMwzsyBxO6Kn1ac2QVmvfeBaXE3qKaR2N8wk9tTitGdIK7R7PEiro0axsmlYlp2Zxv3IsYg9xLOKEnhqmNUNaiczxLNq+4N/eMKo/frrq/SAoI3rQg6fHw/ALyu4ofzxLzB16xdPjYYwbLRWpWQh6EVk3VqpmIegVZG0RQZ9B1rUVHM/Ci8KNeNVYSdmahQmdioFdUPGahaD3IWu1CHo/ss5RYzwLQecj6x0q1Sy8KCyFV43b1atZmNDFMbDXVa1ZCLoSsl5Uu2Yh6KrIeqpBzcIO3QDrtbSqWZjQLYUd2M1qFoJuL1rWLWsWVo5ehqZ9LyGNUx4woXtyPK271CxMaA38vWrsVbMQtCoO9pCOKQ9YOdSxu4d0r1kIWi1zWWuoWVg5lDOxhChJeUDQBqh91agq5QErhyWq9hCFNQsT2qLue4jOlAcEbVWXrDWnPCBo29qs1/o7HhG0E5UGtqGUB38BToHtIa9WN/AAAAAASUVORK5CYII=", "base64");
   const pdfBytes = (() => {
     const stream = "BT /F1 18 Tf 40 100 Td (Studio test document) Tj ET";
@@ -101,6 +101,7 @@ try {
         assert.equal(file.name, "studio-test.png");
         assert.equal(file.type, "image/png");
         assert.deepEqual(Buffer.from(await file.arrayBuffer()), pngBytes);
+        if (missingUpload) return fail(route, 404, "NOT_FOUND");
         if (failUpload) return fail(route, 503, "STORAGE_UNAVAILABLE");
         const item = asset(++mediaSequence, file.name, file.type, file.size);
         mediaItems.unshift(item);
@@ -369,6 +370,11 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await uploadDialog.getByText("studio-test.png", { exact: true }).waitFor();
   await page.screenshot({ path: "wave-screenshots/studio-media-upload.png" });
+  missingUpload = true;
+  await uploadDialog.getByRole("button", { name: "Upload", exact: true }).click();
+  await uploadDialog.getByRole("alert").filter({ hasText: "upload API returned 404" }).waitFor();
+  await uploadDialog.getByText("studio-test.png", { exact: true }).waitFor();
+  missingUpload = false;
   failUpload = true;
   await uploadDialog.getByRole("button", { name: "Upload", exact: true }).click();
   await uploadDialog.getByRole("alert").filter({ hasText: "Storage is temporarily unavailable" }).waitFor();

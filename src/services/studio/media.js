@@ -150,6 +150,13 @@ export async function cleanupMedia(request, signal) {
 }
 
 export function mediaErrorMessage(error, operation) {
+  if (error?.status === 404 || error?.code === "NOT_FOUND") {
+    if (operation === "upload") return "The upload API returned 404 (Not Found). Check that the latest backend is running and that Studio is connected to it.";
+    if (operation === "check") return "The storage check API was not found. Check the backend version and connection.";
+    if (operation === "list") return "The media library API was not found. Check the backend version and connection.";
+    if (operation === "cleanup") return "The cleanup API was not found. Check the backend version and connection.";
+    return "This file no longer exists. Refresh the library.";
+  }
   switch (error?.code) {
     case "INVALID_FILE":
     case "INVALID_FILE_NAME":
@@ -166,7 +173,6 @@ export function mediaErrorMessage(error, operation) {
     case "STORAGE_ACCESS_DENIED": return "Storage rejected the backend credentials. Check the configured Blob token.";
     case "STORAGE_UNAVAILABLE": return operation === "delete" ? "Storage could not confirm deletion. Retry deletion or run cleanup." : "Storage is temporarily unavailable. Try again later.";
     case "CONFLICT": return operation === "delete" ? "This file is referenced by portfolio content or is not yet eligible for deletion." : "This file is not ready or the operation conflicts with its current state.";
-    case "NOT_FOUND": return "This file no longer exists. Refresh the library.";
     case "UNAUTHORIZED": case "FORBIDDEN": return "Your session could not authorize this request. Try again after verification.";
   }
   if (error?.status === 413) return "The file exceeds the backend's upload limit.";

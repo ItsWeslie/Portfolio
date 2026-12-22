@@ -147,3 +147,24 @@ test("errors preserve actionable fixed messages without leaking raw server inter
   assert.match(mediaErrorMessage(new StudioApiError(503, "STORAGE_NOT_CONFIGURED", "secret"), "check"), /not configured/);
   assert.doesNotMatch(mediaErrorMessage(new StudioApiError(500, "INTERNAL_SERVER_ERROR", "secret"), "download"), /secret/);
 });
+
+test("a missing upload API is not reported as a deleted file", async () => {
+  for (const response of [
+    json({ status: 404, code: "NOT_FOUND", message: "Resource not found" }, 404),
+    new Response("Not found", { status: 404 }),
+  ]) {
+    const client = createStudioClient({ fetcher: async () => response });
+    const request = (path, options) => client.request(path, { ...options, csrfToken: "test-csrf" });
+    await assert.rejects(uploadMedia(request, pdf), error => {
+      assert.match(mediaErrorMessage(error, "upload"), /upload API returned 404/);
+      assert.doesNotMatch(mediaErrorMessage(error, "upload"), /file no longer exists/);
+      return true;
+    });
+  }
+  const notFound = new StudioApiError(404, "NOT_FOUND", "Resource not found");
+  assert.match(mediaErrorMessage(notFound, "check"), /storage check API/);
+  assert.match(mediaErrorMessage(notFound, "list"), /media library API/);
+  assert.match(mediaErrorMessage(notFound, "cleanup"), /cleanup API/);
+  assert.match(mediaErrorMessage(notFound, "download"), /file no longer exists/);
+  assert.match(mediaErrorMessage(notFound, "delete"), /file no longer exists/);
+});
