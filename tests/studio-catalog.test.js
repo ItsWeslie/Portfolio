@@ -136,7 +136,7 @@ const education = (extra = {}) => ({ ...careerCommon, institution: "Example Univ
 test("career form payloads preserve optional dates, nullable metadata, and never include display order", () => {
   for (const [kind, fixture] of [["certifications", certification()], ["experiences", experience()], ["education", education()]]) {
     const { errors, body } = validateCatalogForm(kind, catalogForm(kind, fixture));
-    const { id, createdAt, updatedAt, ...dto } = fixture;
+    const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...dto } = fixture;
     assert.deepEqual(errors, {});
     assert.deepEqual(body, dto);
     assert.deepEqual(parseCatalogItem(kind, { ...fixture, arbitrary: "ignored" }), fixture);
