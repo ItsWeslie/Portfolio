@@ -53,6 +53,9 @@ try {
   await liveEducation.getByText("Live University").waitFor();
   await page.locator("#education .academic-score").waitFor({state:"detached"});
   assert.equal(await liveEducation.locator(".academic-score").count(),0);
+  for (const id of ["home","about","projects","stack","experience","education","certifications","contact"]) {
+    assert.equal(await page.locator("#"+id).count(),1,"Each public section must appear exactly once: "+id);
+  }
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   await page.setViewportSize({width:1440,height:900});

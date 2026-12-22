@@ -34,12 +34,12 @@ export default function SoftwarePortfolio() {
       <Navbar resumeUrl={resumeUrl} hasExperience={showExperience} profile={profile} />
       <main id="main-content" tabIndex={-1}>
         <HeroSection profile={profile} portraitUrl={portraitUrl} resumeUrl={resumeUrl} resumeStatus={sections.resume.status} {...status("profile")} />
-        <AboutSection key={sections.profile.status} profile={profile} portraitUrl={portraitUrl} {...status("profile")} />
-        <ProjectsSection key={sections.projects.status} projects={projects && adaptProjects(projects, mediaUrl)} {...status("projects")} />
+        <AboutSection key={"profile-" + sections.profile.status} profile={profile} portraitUrl={portraitUrl} {...status("profile")} />
+        <ProjectsSection key={"projects-" + sections.projects.status} projects={projects && adaptProjects(projects, mediaUrl)} {...status("projects")} />
         <TechStackSection groups={live("technologies")} {...status("technologies")} />
         {showExperience && <ExperienceSection experiences={experiences} {...status("experiences")} />}
-        <EducationSection key={sections.education.status} records={education && adaptEducation(education)} {...status("education")} />
-        <CertificationsSection key={sections.certifications.status} certifications={certifications && adaptCertifications(certifications, mediaUrl)} {...status("certifications")} />
+        <EducationSection key={"education-" + sections.education.status} records={education && adaptEducation(education)} {...status("education")} />
+        <CertificationsSection key={"certifications-" + sections.certifications.status} certifications={certifications && adaptCertifications(certifications, mediaUrl)} {...status("certifications")} />
         <WesMindShowcase />
         <ContactSection profile={profile} {...status("profile")} />
       </main>
