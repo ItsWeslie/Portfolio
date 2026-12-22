@@ -335,7 +335,7 @@ try {
   const sidebar = page.getByRole("navigation", { name: "Studio navigation" });
   await sidebar.getByRole("link", { name: "Projects", exact: true }).click();
   await page.waitForURL(origin + "/studio/projects");
-  await page.getByRole("heading", { name: "Projects", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Projects", exact: true, level: 1 }).waitFor();
   assert.equal(await sidebar.getByRole("link", { name: "Projects", exact: true }).getAttribute("aria-current"), "page");
   await page.goto(origin + "/studio/media");
   await page.getByRole("heading", { name: "Media library", exact: true }).waitFor();

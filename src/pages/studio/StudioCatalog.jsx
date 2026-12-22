@@ -42,7 +42,7 @@ export default function StudioCatalog({ kind }) {
     </div>
     <Card className="studio-media-panel">
       <div className="studio-media-toolbar">
-        <div className="studio-media-toolbar-heading"><h2>{resource.title}{ready ? " (" + state.data.totalElements + ")" : ""}</h2></div>
+        <div className="studio-media-toolbar-heading"><h2>{ready ? resource.title + " (" + state.data.totalElements + ")" : "Records"}</h2></div>
         <Button type="button" size="icon" variant="outline" aria-label="Refresh records" disabled={busy || state.status === "loading"}
           onClick={() => { setNotice(""); state.refresh(); }}><RefreshCw aria-hidden="true" /></Button>
       </div>
