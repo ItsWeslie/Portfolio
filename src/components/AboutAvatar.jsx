@@ -6,9 +6,11 @@ import {
   useTransform,
 } from "framer-motion";
 import avatar from "../assets/profile_3.png";
+import PortfolioImage from "../features/public/PortfolioImage";
+import { optionalText } from "../services/portfolio/publicApi";
 import "../about-avatar.css";
 
-export default function AboutAvatar() {
+export default function AboutAvatar({ profile, portraitUrl }) {
   const reduceMotion = useReducedMotion();
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
@@ -52,7 +54,7 @@ export default function AboutAvatar() {
           style={reduceMotion ? undefined : { rotateX, rotateY, transformPerspective: 1000 }}
         >
           <div className="avatar-orbit" aria-hidden="true" />
-          <motion.img
+          {profile ? <PortfolioImage key={portraitUrl} src={portraitUrl} alt={"Portrait of " + profile.fullName} className="avatar-3d" loading="lazy" decoding="async" draggable={false} /> : <motion.img
             className="avatar-3d"
             src={avatar}
             alt="Developer avatar of Sam Weslie Prabhakaran"
@@ -60,12 +62,12 @@ export default function AboutAvatar() {
             loading="lazy"
             decoding="async"
             style={reduceMotion ? undefined : { x: avatarX, y: avatarY }}
-          />
+          />}
         </motion.div>
       </div>
       <figcaption className="avatar-identity">
-        <strong>Sam Weslie Prabhakaran</strong>
-        <span>Assistant System Engineer @ TCS</span>
+        <strong>{profile?.fullName || "Sam Weslie Prabhakaran"}</strong>
+        <span>{profile ? optionalText(profile.designation) : "Assistant System Engineer @ TCS"}</span>
       </figcaption>
     </motion.figure>
   );

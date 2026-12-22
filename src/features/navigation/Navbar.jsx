@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import useTheme from "../../hooks/useTheme";
 import { WesMindOrb } from "../wesmind/WesMindShowcase";
 
-const navigationItems = ["Home", "About", "Projects", "Stack", "Education", "Certifications", "Contact"];
-const resumeUrl = import.meta.env.BASE_URL + "Sam_Resume.pdf";
+const defaultNavigation = ["Home", "About", "Projects", "Stack", "Education", "Certifications", "Contact"];
+const experienceNavigation = ["Home", "About", "Projects", "Stack", "Experience", "Education", "Certifications", "Contact"];
 
-export default function Navbar() {
+export default function Navbar({ resumeUrl, hasExperience = false, profile }) {
+  const navigationItems = hasExperience ? experienceNavigation : defaultNavigation;
+  const homeLabel = (profile?.fullName || "Sam Weslie Prabhakaran") + " — Home";
   const [theme, setTheme] = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -45,7 +47,7 @@ export default function Navbar() {
       window.removeEventListener("resize", schedule);
       window.removeEventListener("hashchange", schedule);
     };
-  }, []);
+  }, [navigationItems]);
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1121px)");
@@ -79,7 +81,7 @@ export default function Navbar() {
   return (
     <>
       <header className={`sw-nav editorial-nav${scrolled ? " is-scrolled" : ""}`} ref={navRef}>
-        <a className="sw-brand" href="#home" aria-label="Sam Weslie Prabhakaran — Home">
+        <a className="sw-brand" href="#home" aria-label={homeLabel}>
           weslie<span>.</span>
         </a>
         <nav className="sw-desktop-nav" aria-label="Main navigation">
@@ -95,7 +97,7 @@ export default function Navbar() {
             <span>WesMind</span>
           </button>
           <button type="button" className="theme-toggle" aria-label={themeLabel} onClick={toggleTheme}>{themeIcon}</button>
-          <a className="sw-btn compact sw-nav-resume" href={resumeUrl} download>Resume <ArrowUpRight size={13} aria-hidden="true"/></a>
+          {resumeUrl && <a className="sw-btn compact sw-nav-resume" href={resumeUrl} download>Resume <ArrowUpRight size={13} aria-hidden="true"/></a>}
           <button ref={menuToggleRef} className="sw-mobile-menu-toggle" type="button"
             aria-label="Open navigation menu" aria-expanded={menuOpen} aria-controls="sw-mobile-menu"
             aria-haspopup="dialog" onClick={openMenu}><Menu size={22} aria-hidden="true"/></button>
@@ -119,7 +121,7 @@ export default function Navbar() {
           else navRef.current?.querySelector(".sw-brand")?.focus({ preventScroll: true });
         }}>
         <div className="editorial-menu-top">
-          <a className="sw-brand" href="#home" aria-label="Sam Weslie Prabhakaran — Home" onClick={navigateFromMenu}>weslie<span>.</span></a>
+          <a className="sw-brand" href="#home" aria-label={homeLabel} onClick={navigateFromMenu}>weslie<span>.</span></a>
           <div className="sw-nav-actions">
             <button type="button" className="theme-toggle" aria-label={themeLabel} onClick={toggleTheme}>{themeIcon}</button>
             <button type="button" className="sw-mobile-menu-toggle editorial-menu-close" aria-label="Close navigation menu" onClick={closeMenu}><X size={23} aria-hidden="true"/></button>
@@ -137,7 +139,7 @@ export default function Navbar() {
             ))}
           </nav>
           <div className="editorial-menu-bottom">
-            <a href={resumeUrl} download onClick={closeMenu}><Download size={16} aria-hidden="true"/> Download resume</a>
+            {resumeUrl && <a href={resumeUrl} download onClick={closeMenu}><Download size={16} aria-hidden="true"/> Download resume</a>}
             <button type="button" onClick={openWesMind} aria-haspopup="dialog" aria-controls="wesmind-dialog"><WesMindOrb size="small" /> Meet WesMind</button>
           </div>
           <p>Where words end, my code begins.</p>

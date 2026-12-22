@@ -4,7 +4,7 @@ import { gzipSync } from "node:zlib";
 import path from "node:path";
 import process from "node:process";
 
-const outDir = process.argv[2] || "dist";
+const outDir = process.argv.slice(2).find(arg => !arg.startsWith("--")) || "dist";
 const fromBuild = file => path.join(outDir, file);
 
 const manifest = JSON.parse(await readFile(fromBuild(".vite/manifest.json"), "utf8"));
@@ -61,6 +61,10 @@ if (indexable) {
 }
 const image = await readFile(fromBuild("social-portrait-v1.png"));
 assert.equal(image.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
-const resume = await readFile(fromBuild("Sam_Resume.pdf"));
-assert.equal(resume.subarray(0,5).toString(), "%PDF-");
-console.log("PASS: static SEO metadata, JSON-LD, robots, sitemap policy, sharing image and resume.");
+if (process.argv.includes("--expect-demo")) {
+  const resume = await readFile(fromBuild("Sam_Resume.pdf"));
+  assert.equal(resume.subarray(0,5).toString(), "%PDF-");
+} else {
+  assert.ok(!files.includes("Sam_Resume.pdf"), "Live build must not publish the previous static resume");
+}
+console.log("PASS: static SEO metadata, JSON-LD, robots, sitemap policy, sharing image and resume policy.");

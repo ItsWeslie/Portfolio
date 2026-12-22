@@ -5,6 +5,7 @@ import { Github, ExternalLink, Search, ArrowLeft, ArrowRight, ArrowUpRight, Imag
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import "../project-repository.css";
+import PortfolioDataStatus from "../features/public/PortfolioDataStatus";
 
 import emsScreenshot from "../assets/ems.webp";
 import busScreenshot from "../assets/bus.jpg";
@@ -60,7 +61,7 @@ const fallbackProjects = [
   },
 ];
 
-const filters = ["All", "Full Stack", "Java", "React", "MySQL"];
+const staticFilters = ["All", "Full Stack", "Java", "React", "MySQL"];
 
 
 const number = value => String(value).padStart(2, "0");
@@ -75,7 +76,8 @@ function ProjectImage({ project, priority = "auto" }) {
   );
 }
 
-export default function ProjectRepositoryExplorer({ projects = fallbackProjects }) {
+export default function ProjectRepositoryExplorer({ projects = fallbackProjects, live = false, status, retry }) {
+  const filters = live ? ["All", ...new Set(projects.flatMap(project => project.stack).filter(name => name !== "All"))] : staticFilters;
   const [selectedId, setSelectedId] = useState(projects[0]?.id ?? null);
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
@@ -146,6 +148,7 @@ export default function ProjectRepositoryExplorer({ projects = fallbackProjects 
         <p className="section-copy">A collection of applications I've built and explored.</p>
       </motion.header>
 
+      <PortfolioDataStatus status={status} retry={retry} />
       <div className="project-controls">
         <div className="repo-search">
           <Search size={17} aria-hidden="true" />
@@ -197,7 +200,7 @@ export default function ProjectRepositoryExplorer({ projects = fallbackProjects 
                     aria-pressed={front} aria-hidden={hidden || undefined} tabIndex={hidden ? -1 : 0}
                     aria-expanded={front ? detailsOpen : undefined} aria-controls={front ? "project-detail" : undefined}
                     onClick={() => front ? setDetailsOpen(value => !value) : selectProject(project.id)}>
-                    <span className="deck-picture">{!hidden && <ProjectImage project={project} priority={front ? "auto" : "low"} />}</span>
+                    <span className="deck-picture">{!hidden && <ProjectImage key={project.image} project={project} priority={front ? "auto" : "low"} />}</span>
                     <span className="deck-card-number">{number(projects.indexOf(project) + 1)} / {project.featured ? "FEATURED" : project.category}</span>
                     <span className="deck-card-title">{project.title}</span>
                     <span className="deck-card-category">{project.status || project.category}</span>

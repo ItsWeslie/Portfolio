@@ -1,7 +1,8 @@
 import { motion, useReducedMotion } from "framer-motion";
 import CertificationVault from "../../components/CertificationVault";
+import PortfolioDataStatus from "../public/PortfolioDataStatus";
 
-export default function CertificationsSection() {
+export default function CertificationsSection({ certifications, status, retry }) {
   const reduceMotion = useReducedMotion();
   return (
     <section id="certifications" className="sw-section sw-block" aria-labelledby="certifications-heading">
@@ -13,10 +14,11 @@ export default function CertificationsSection() {
         <p className="eyebrow">05 / CERTIFICATIONS</p>
         <h2 id="certifications-heading">Professional <em>credentials.</em></h2>
         <p className="section-copy">
-          Browse my certifications in Java, software engineering, web development and databases.
+          {status === "ready" ? "Browse my professional certifications and credentials." : "Browse my certifications in Java, software engineering, web development and databases."}
         </p>
       </motion.div>
-      <CertificationVault />
+      <PortfolioDataStatus status={status} retry={retry} />
+      <CertificationVault certifications={certifications} live={status === "ready"} />
     </section>
   );
 }

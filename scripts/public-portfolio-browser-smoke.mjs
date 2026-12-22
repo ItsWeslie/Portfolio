@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+
+const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
+const origin = "http://127.0.0.1:4174";
+const root = "/api/v1/public/";
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1r0AAAAASUVORK5CYII=", "base64");
+const fixtures = {
+  profile: {fullName:"Live Portfolio Owner", designation:"Live Software Developer", bio:"A biography from the published API.", location:"Chennai", imageId:101, socialLinks:[{platform:"GitHub",url:"https://github.com/example",displayOrder:0}]},
+  projects: [{id:1,title:"Live Inventory Project",slug:"inventory",description:"Live project description",githubUrl:"https://github.com/example/inventory",liveUrl:null,imageId:102,displayOrder:0,technologies:[{id:1,name:"PostgreSQL",iconKey:"postgresql",displayOrder:0}]}],
+  technologies: [{id:1,name:"Live Database Tools",displayOrder:0,technologies:[{id:1,name:"PostgreSQL",iconKey:"postgresql",displayOrder:0}]}],
+  certifications: [{id:1,name:"Live PDF Certificate",issuer:"Live Institute",issuedDate:"2026-12-01",documentId:104,credentialUrl:"https://example.test/verify"}, {id:2,name:"Live Image Certificate",issuer:"Live Institute",issuedDate:"2026-11-01",documentId:105},{id:3,name:"Certificate without upload",issuer:"Another Institute",issuedDate:"2026-01-01",documentId:null}],
+  experiences:[{id:1,company:"Live Company",designation:"Live Engineer",startDate:"2026-01-01",currentJob:true,description:"Experience description"}],
+  education:[{id:1,institution:"Live University",degree:"Live Degree",specialization:"Computer Science",startDate:"2021-01-01",endDate:"2025-01-01",description:"Education description"}],
+  resume:{title:"Current resume",documentId:103},
+};
+let failedProjects = false;
+let emptyPortfolio = false;
+const requests = [];
+const errors = [];
+const browser = await chromium.launch({headless:true});
+try {
+  const context = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:"reduce",acceptDownloads:true});
+  await context.route("**/*", async route => {
+    const request = route.request(), url = new URL(request.url());
+    if (url.origin !== origin) return route.abort();
+    if (!url.pathname.startsWith(root)) return route.continue();
+    assert.equal(request.method(),"GET");
+    assert.equal(request.headers().authorization,undefined);
+    assert.equal(request.headers()["x-csrf-token"],undefined);
+    const resource = url.pathname.slice(root.length);
+    requests.push(resource);
+    if (resource.startsWith("media/")) {
+      const id = Number(resource.slice(6));
+      if ([101,102,105].includes(id)) return route.fulfill({contentType:"image/png",body:png});
+      if ([103,104].includes(id)) return route.fulfill({contentType:"application/pdf",body:"%PDF-1.4\n%%EOF",headers:{"content-disposition":'attachment; filename="certificate.pdf"'}});
+      return route.fulfill({status:404});
+    }
+    assert.ok(Object.hasOwn(fixtures, resource), "Only public allow-listed resource requests");
+    if (failedProjects && resource === "projects") return route.fulfill({status:503,contentType:"application/json",body:"{}"});
+    if (emptyPortfolio && ["profile","resume"].includes(resource)) return route.fulfill({status:404,contentType:"application/json",body:"{}"});
+    return route.fulfill({contentType:"application/json",body:JSON.stringify(emptyPortfolio ? [] : fixtures[resource])});
+  });
+  const page = await context.newPage();
+  page.on("pageerror",error => errors.push(error.message));
+  page.setDefaultTimeout(20000);
+  await page.goto(origin);
+  await page.locator("#about").getByText("A biography from the published API.").waitFor();
+  await page.locator("#projects .deck-summary h3").filter({hasText:"Live Inventory Project"}).waitFor();
+  await page.locator("#stack").getByText("Live Database Tools").waitFor();
+  await page.locator("#experience").getByText("Live Company").waitFor();
+  await page.locator("#education").getByText("Live University").waitFor();
+  assert.equal(await page.locator("#education .academic-score").count(),0);
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  await page.setViewportSize({width:1440,height:900});
+  assert.equal(await page.locator(".sw-nav-resume").getAttribute("href"),root+"media/103");
+  assert.equal(await page.locator("#contact").getByRole("link",{name:"GitHub"}).getAttribute("href"),"https://github.com/example");
+  assert.equal(await page.locator(".editorial-portrait img").getAttribute("src"),root+"media/101");
+  const certs = page.locator("#certifications");
+  await certs.getByText("PDF certificate — download to view").waitFor();
+  await certs.getByRole("link",{name:"Download",exact:true}).waitFor();
+  const pdfDownload = page.waitForEvent("download");
+  await certs.getByRole("link",{name:"Download",exact:true}).click();
+  assert.ok((await pdfDownload).suggestedFilename().endsWith(".pdf"));
+  await certs.getByRole("button",{name:/Live Image Certificate/}).click();
+  await certs.getByRole("button",{name:"View full certificate"}).click();
+  await certs.locator("dialog[open]").waitFor();
+  await certs.getByRole("button",{name:"Close certificate"}).click();
+  await certs.getByRole("button",{name:/Certificate without upload/}).click();
+  await certs.getByText("Certificate preview unavailable").waitFor();
+  assert.equal(await certs.getByRole("link",{name:"Download",exact:true}).count(),0);
+  console.log("PASS: all public sections use live metadata, active resume, public images and PDF/image certificates.");
+
+  failedProjects = true;
+  await page.reload();
+  const projects = page.locator("#projects");
+  await projects.getByText("Live content is temporarily unavailable. Showing the previous public portfolio.").waitFor();
+  await projects.locator(".deck-summary h3").filter({hasText:"Employee Management System"}).waitFor();
+  assert.equal(await page.locator("#stack").getByText("Live Database Tools").count(),1);
+  failedProjects = false;
+  await projects.getByRole("button",{name:"Retry live data"}).click();
+  await projects.locator(".deck-summary h3").filter({hasText:"Live Inventory Project"}).waitFor();
+  console.log("PASS: isolated failure falls back to original static projects, retry restores live data.");
+
+  emptyPortfolio = true;
+  await page.reload();
+  await projects.getByText("No live content yet. Showing the previous public portfolio.").waitFor();
+  await page.locator("#home").getByText("No active resume available.").waitFor();
+  assert.equal(await page.locator("a[href$='Sam_Resume.pdf']").count(),0);
+  assert.equal(await page.locator(".sw-nav-resume").count(),0);
+  assert.equal(await page.locator("#experience").count(),0);
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole("button",{name:"Open navigation menu"}).click();
+  await page.getByRole("navigation",{name:"Mobile navigation"}).getByRole("link",{name:"Projects"}).click();
+  await page.waitForFunction(()=>location.hash==="#projects");
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  assert.equal(errors.length,0,errors.join("\n"));
+  assert.ok(Object.keys(fixtures).every(name=>requests.includes(name)));
+  console.log("PASS: empty API uses marked fallback, inactive resume remains unavailable and mobile navigation works.");
+} finally {
+  await browser.close();
+}

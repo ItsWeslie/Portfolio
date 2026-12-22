@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import AboutAvatar from "../../components/AboutAvatar";
+import PortfolioDataStatus from "../public/PortfolioDataStatus";
+import { optionalText } from "../../services/portfolio/publicApi";
 
-const chapters = [
+const staticChapters = [
   {
     label: "THE PERSON",
     heading: "Curious by nature.",
@@ -25,7 +27,8 @@ const chapters = [
 
 const chapterNumber = index => String(index + 1).padStart(2, "0");
 
-export default function AboutSection() {
+export default function AboutSection({ profile, portraitUrl, status, retry }) {
+  const chapters = profile ? [{ label: "THE PERSON", heading: profile.fullName, accent: optionalText(profile.designation), description: optionalText(profile.bio) }] : staticChapters;
   const reduceMotion = useReducedMotion();
   const storyRef = useRef(null);
   const [activeChapter, setActiveChapter] = useState(0);
@@ -74,6 +77,7 @@ export default function AboutSection() {
         <span>THE PERSON BEHIND THE CODE</span>
       </header>
 
+      <PortfolioDataStatus status={status} retry={retry} />
       <div className="about-editorial-layout">
         <div className="about-story" ref={storyRef}>
           {chapters.map((chapter, index) => {
@@ -90,7 +94,7 @@ export default function AboutSection() {
                   <Heading id={index === 0 ? "about-heading" : undefined} className="about-chapter-heading">
                     {chapter.heading} <em>{chapter.accent}</em>
                   </Heading>
-                  <p className="about-chapter-description">{chapter.description}</p>
+                  <p className="about-chapter-description portfolio-preserve-text">{chapter.description}</p>
                 </motion.div>
               </article>
             );
@@ -98,7 +102,7 @@ export default function AboutSection() {
         </div>
         <aside className="about-avatar-column" aria-label="Developer identity">
           <div className="about-avatar-sticky">
-            <AboutAvatar />
+            <AboutAvatar profile={profile} portraitUrl={portraitUrl} />
             <div className="about-chapter-progress" aria-hidden="true">
               <div className="about-progress-track">
                 {chapters.map((chapter, index) => (
@@ -121,7 +125,7 @@ export default function AboutSection() {
         viewport={{ once: true, amount: 0.25 }}
         transition={{ duration: reduceMotion ? 0 : 0.55 }}
       >
-        <p>Always curious. Always learning. <em>Always building.</em></p>
+        {profile ? optionalText(profile.location) && <p>{profile.location}</p> : <p>Always curious. Always learning. <em>Always building.</em></p>}
       </motion.footer>
     </section>
   );

@@ -6,10 +6,12 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
 import { Button } from "../../components/ui/button";
+import { safeExternalUrl } from "../../services/portfolio/publicApi";
+import PortfolioDataStatus from "../public/PortfolioDataStatus";
 
 const initialForm = { name: "", email: "", message: "" };
 
-export default function ContactSection() {
+export default function ContactSection({ profile, status, retry }) {
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -66,10 +68,17 @@ export default function ContactSection() {
         <span className="contact-kicker">A LETTER AWAY</span>
         <h2 id="contact-title">Drop me<br /><em>a little note.</em></h2>
         <p>Whether it's an opportunity, an idea or just a hello, I'd love to hear from you.</p>
+        <PortfolioDataStatus status={status} retry={retry} />
         <div className="contact-links">
+          {profile ? profile.socialLinks.map((link, index) => {
+            const href = safeExternalUrl(link.url);
+            const Icon = link.platform.toLowerCase() === "github" ? Github : link.platform.toLowerCase() === "linkedin" ? Linkedin : ArrowUpRight;
+            return href && <a key={index} href={href} target="_blank" rel="noreferrer"><Icon aria-hidden="true" /><span>{link.platform}</span><ArrowUpRight className="contact-link-arrow" aria-hidden="true" /></a>;
+          }) : <>
           <a href="mailto:itssamwesliehere@gmail.com"><Mail aria-hidden="true" /><span>itssamwesliehere@gmail.com</span><ArrowUpRight className="contact-link-arrow" aria-hidden="true" /></a>
           <a href="https://www.linkedin.com/in/samweslie14/" target="_blank" rel="noreferrer"><Linkedin aria-hidden="true" /><span>LinkedIn</span><ArrowUpRight className="contact-link-arrow" aria-hidden="true" /></a>
           <a href="https://github.com/ItsWeslie" target="_blank" rel="noreferrer"><Github aria-hidden="true" /><span>GitHub</span><ArrowUpRight className="contact-link-arrow" aria-hidden="true" /></a>
+          </>}
         </div>
         <p className="contact-signoff">FROM YOUR WORLD TO MINE.</p>
       </motion.div>
@@ -92,10 +101,10 @@ export default function ContactSection() {
         ) : (
           <form className="contact-form contact-letter" onSubmit={submit} aria-labelledby="contact-form-title" aria-describedby={formError ? "contact-form-error" : undefined} aria-busy={loading}>
             <div className="contact-letter-top">
-              <span>TO: SAM WESLIE</span>
+              <span>TO: {profile?.fullName || "SAM WESLIE"}</span>
               <span className="contact-stamp" aria-hidden="true">W.</span>
             </div>
-            <h3 id="contact-form-title">Dear Sam,</h3>
+            <h3 id="contact-form-title">Dear {profile ? profile.fullName.split(" ")[0] : "Sam"},</h3>
             <label className="contact-field" htmlFor="contact-name">
               From
               <Input ref={nameInput} id="contact-name" name="name" autoComplete="name" required disabled={loading} placeholder="Your name"

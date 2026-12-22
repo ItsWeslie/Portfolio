@@ -42,9 +42,9 @@ jobs:
         run: |
           npm run build -- --outDir "$RUNNER_TEMP/portfolio-release-check"
           node scripts/check-build.mjs "$RUNNER_TEMP/portfolio-release-check" --expect-indexable
-          rm -rf "$RUNNER_TEMP/portfolio-release-check"
       - name: Production build
         env:
+          VITE_PORTFOLIO_DATA_MODE: demo
           # CI preview only: the browser intercepts this endpoint, never the live API.
           VITE_WESMIND_API_URL: /__wesmind-smoke-api
           VITE_EMAILJS_SERVICE_ID: service_ci_mock
@@ -53,7 +53,7 @@ jobs:
         run: npm run build
       - name: Initial bundle budget
         if: github.ref == 'refs/heads/feature/editorial-identity-hero' || github.ref == 'refs/heads/feature/weslie-studio'
-        run: node scripts/check-build.mjs
+        run: node scripts/check-build.mjs --expect-demo
       - name: ESLint
         run: npm run lint
       - name: Install preview browser
@@ -83,6 +83,16 @@ jobs:
             node scripts/studio-browser-smoke.mjs
           fi
           node scripts/wave-browser-smoke.mjs
+          if [ "$GITHUB_REF" = 'refs/heads/feature/weslie-studio' ]; then
+            npm run preview -- --host 127.0.0.1 --port 4174 --outDir "$RUNNER_TEMP/portfolio-release-check" > /tmp/public-portfolio-preview.log 2>&1 &
+            live_server=$!
+            trap 'kill "$server" "$live_server" 2>/dev/null || true' EXIT
+            for attempt in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:4174/ >/dev/null; then break; fi
+              sleep 1
+            done
+            node scripts/public-portfolio-browser-smoke.mjs
+          fi
       - name: Upload 3D preview screenshots
         if: always() && (github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero' || github.ref == 'refs/heads/feature/weslie-studio')
         uses: actions/upload-artifact@v4

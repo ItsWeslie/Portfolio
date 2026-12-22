@@ -1,10 +1,11 @@
 export function filterCertifications(certifications, query, category, sort) {
   const q = query.trim().toLowerCase();
+  const date = certificate => String(certificate.issuedDate || certificate.year || "");
   return certifications
     .filter((certificate) => (category === "All" || certificate.category === category) &&
       (!q || [certificate.title, certificate.issuer, certificate.category, certificate.year].join(" ").toLowerCase().includes(q)))
-    .sort((a, b) => sort === "newest" ? Number(b.year) - Number(a.year) :
-      sort === "oldest" ? Number(a.year) - Number(b.year) : a.title.localeCompare(b.title));
+    .sort((a, b) => sort === "newest" ? date(b).localeCompare(date(a)) :
+      sort === "oldest" ? date(a).localeCompare(date(b)) : a.title.localeCompare(b.title));
 }
 
 export function getCertificatePage(filtered, page, pageSize) {
