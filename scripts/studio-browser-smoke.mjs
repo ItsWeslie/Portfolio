@@ -164,6 +164,26 @@ try {
         mediaBytes.delete(id);
         return route.fulfill({ status: 204 });
       }
+      const publicationMatch = /^(projects|resumes)\/(\d+)\/(publish|unpublish|activate|deactivate)$/.exec(contentPath);
+      if (publicationMatch) {
+        const [, kind, itemId, action] = publicationMatch;
+        assert.equal(request.method(), "POST");
+        assert.equal(request.postData(), null);
+        const item = catalog[kind].find(record => record.id === Number(itemId));
+        if (!item) return fail(route, 404, "NOT_FOUND");
+        if (kind === "projects") {
+          assert.ok(["publish", "unpublish"].includes(action));
+          if (action === "publish" && item.imageId !== null && !mediaItems.some(asset => asset.id === item.imageId && asset.status === "READY" && asset.contentType.startsWith("image/"))) return fail(route, 409, "CONFLICT");
+          item.status = action === "publish" ? "PUBLISHED" : "DRAFT";
+        } else {
+          assert.ok(["activate", "deactivate"].includes(action));
+          if (action === "activate") {
+            if (!mediaItems.some(asset => asset.id === item.documentId && asset.status === "READY" && asset.contentType === "application/pdf")) return fail(route, 409, "CONFLICT");
+            for (const version of resumes) version.active = version.id === item.id;
+          } else item.active = false;
+        }
+        return json(route, 200, item);
+      }
       const catalogMatch = /^(technology-categories|technologies|projects|certifications|experiences|education|profiles|social-links|resumes)(?:\/(\d+))?$/.exec(contentPath);
       if (catalogMatch) {
         const kind = catalogMatch[1], records = catalog[kind], itemId = Number(catalogMatch[2]);
@@ -1058,6 +1078,7 @@ try {
   form = await openCatalogForm("Edit Backend Engineer 2026 updated", "Edit resume");
   await form.getByText("resume-updated.pdf", { exact: true }).waitFor();
   const updatedResume = resumes.find(value => value.id === createdResume.id);
+  resumes.find(value => value.id === 1).active = false;
   updatedResume.active = true;
   await form.getByRole("button", { name: "Save changes" }).click();
   await form.getByRole("alert").filter({ hasText: "An active resume cannot be edited" }).waitFor();
@@ -1065,6 +1086,7 @@ try {
   await page.getByRole("heading", { name: "Resume (3)", exact: true }).waitFor();
   assert.ok(await page.getByRole("button", { name: "Delete Backend Engineer 2026 updated", exact: true }).isDisabled());
   updatedResume.active = false;
+  resumes.find(value => value.id === 1).active = true;
   await page.getByRole("button", { name: "Refresh records" }).click();
   await page.getByRole("heading", { name: "Resume (3)", exact: true }).waitFor();
   deletion = await openCatalogForm("Delete Backend Engineer 2026 updated", "Delete resume");
@@ -1083,6 +1105,72 @@ try {
   await waitDashboard();
   await waitTotals({ ...totals, media: 11 });
   console.log("PASS: Studio resume CRUD, required ready PDF, replacement, private preview/download, active-state protection and media retention.");
+
+  // Phase 7.1: explicit publication controls, cancellation, status
+  // refresh, failure handling and a single active resume.
+  await navigate("Projects");
+  await page.getByRole("heading", { name: "Projects (12)", exact: true }).waitFor();
+  let publication = await openCatalogForm("Publish Project 2", "Publish project");
+  await publication.getByRole("button", { name: "Cancel", exact: true }).click();
+  assert.equal(projects.find(value => value.id === 2).status, "DRAFT");
+  publication = await openCatalogForm("Publish Project 2", "Publish project");
+  await publication.getByRole("button", { name: "Publish project", exact: true }).click();
+  await publication.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Unpublish Project 2", exact: true }).waitFor();
+  assert.ok(await page.getByRole("button", { name: "Edit Project 2", exact: true }).isDisabled());
+  assert.ok(await page.getByRole("button", { name: "Delete Project 2", exact: true }).isDisabled());
+  assert.equal(projects.find(value => value.id === 2).status, "PUBLISHED");
+  await page.screenshot({ path: "wave-screenshots/studio-publication-projects-light.png" });
+  publication = await openCatalogForm("Unpublish Project 2", "Unpublish project");
+  await publication.getByRole("button", { name: "Unpublish project", exact: true }).click();
+  await publication.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Publish Project 2", exact: true }).waitFor();
+  assert.ok(await page.getByRole("button", { name: "Edit Project 2", exact: true }).isEnabled());
+
+  await navigate("Resume");
+  await page.getByRole("heading", { name: "Resume (2)", exact: true }).waitFor();
+  const previous = resumes.find(value => value.id === 2);
+  const current = resumes.find(value => value.id === 1);
+  const pdf = mediaItems.find(value => value.id === previous.documentId);
+  pdf.status = "PENDING";
+  publication = await openCatalogForm("Activate Previous resume", "Activate resume");
+  await publication.getByRole("button", { name: "Activate resume", exact: true }).click();
+  await publication.getByRole("alert").filter({ hasText: "The attached file may not be ready" }).waitFor();
+  assert.ok(current.active && !previous.active);
+  pdf.status = "READY";
+  await publication.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Activate Previous resume", exact: true }).waitFor();
+  await page.setViewportSize({ width: 320, height: 700 });
+  publication = await openCatalogForm("Activate Previous resume", "Activate resume");
+  assert.ok(await publication.evaluate(element => element.getBoundingClientRect().width <= innerWidth && element.getBoundingClientRect().height <= innerHeight));
+  await page.screenshot({ path: "wave-screenshots/studio-publication-resume-mobile.png" });
+  await publication.getByRole("button", { name: "Activate resume", exact: true }).click();
+  await publication.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Deactivate Previous resume", exact: true }).waitFor();
+  assert.ok(previous.active && !current.active);
+  assert.ok(await page.getByRole("button", { name: "Delete Previous resume", exact: true }).isDisabled());
+  assert.ok(await page.getByRole("button", { name: "Edit Current resume", exact: true }).isEnabled());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  await page.screenshot({ path: "wave-screenshots/studio-publication-resume-dark.png" });
+  publication = await openCatalogForm("Deactivate Previous resume", "Deactivate resume");
+  await publication.getByRole("button", { name: "Deactivate resume", exact: true }).click();
+  await publication.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Activate Previous resume", exact: true }).waitFor();
+  assert.equal(resumes.filter(value => value.active).length, 0);
+  publication = await openCatalogForm("Activate Current resume", "Activate resume");
+  await publication.getByRole("button", { name: "Activate resume", exact: true }).click();
+  await publication.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Deactivate Current resume", exact: true }).waitFor();
+  assert.ok(current.active && !previous.active);
+  assert.ok(mediaItems.some(value => value.id === 15));
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+  await navigate("Overview");
+  await waitDashboard();
+  console.log("PASS: Studio project publishing, resume activation switching, confirmation, conflict recovery, protected edits and responsive layout.");
 
   // An unauthorized content response clears protected UI immediately.
   contentDenied = true;

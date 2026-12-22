@@ -123,7 +123,7 @@ export default function StudioCatalogForm({ kind, item, state, close, onSaved, o
   }} />;
 
   return <StudioMediaDialog title={(item ? "Edit " : "Add ") + resource.singular}
-    description={project ? "Projects are saved as drafts. Publishing is handled separately."
+    description={project ? "Projects are saved as drafts. Publish them when ready."
       : resume ? "Choose a ready PDF. New resumes are saved as inactive."
         : content ? "Fill in the details. Fields marked optional can be left blank." : "Set the details and display order."}
     close={close} busy={pending} wide={project || content || social}>

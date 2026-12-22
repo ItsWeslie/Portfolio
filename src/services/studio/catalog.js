@@ -2,7 +2,7 @@ import { StudioApiError } from "./client.js";
 
 export const CATALOG_PAGE_SIZE = 10;
 export const CATALOG = {
-  resumes: { path: "/resumes", title: "Resume", singular: "resume", plural: "resumes", icon: "resume", description: "Manage resume versions and their PDF documents." },
+  resumes: { path: "/resumes", title: "Resume", singular: "resume", plural: "resumes", icon: "resume", description: "Manage resume versions, PDF documents and active status." },
   profiles: { path: "/profiles", title: "Profile", singular: "profile", plural: "profiles", icon: "profile", description: "Manage personal information, biography and portrait." },
   socialLinks: { path: "/social-links", title: "Social links", singular: "social link", plural: "social links", icon: "social", description: "Manage profile links and their display order." },
   categories: { path: "/technology-categories", title: "Technology categories", singular: "category", plural: "categories", icon: "categories", description: "Group the technologies in your portfolio." },
@@ -10,7 +10,7 @@ export const CATALOG = {
   certifications: { path: "/certifications", title: "Certifications", singular: "certification", plural: "certifications", icon: "certifications", description: "Manage credentials and their supporting documents." },
   experiences: { path: "/experiences", title: "Experience", singular: "experience", plural: "experience records", icon: "experience", description: "Manage your professional roles and responsibilities." },
   education: { path: "/education", title: "Education", singular: "education record", plural: "education records", icon: "education", description: "Manage degrees, institutions and academic history." },
-  projects: { path: "/projects", title: "Projects", singular: "project", plural: "projects", icon: "projects", description: "Manage project drafts, their images and associated technologies." },
+  projects: { path: "/projects", title: "Projects", singular: "project", plural: "projects", icon: "projects", description: "Manage projects, publishing and associated technologies." },
 };
 
 const id = value => Number.isSafeInteger(value) && value > 0;
@@ -275,6 +275,30 @@ export async function saveCatalog(request, kind, item, body, signal) {
   }));
   if ((item && result.id !== item.id) || (kind === "projects" && result.status !== "DRAFT") || (kind === "resumes" && result.active)) throw invalid();
   return result;
+}
+
+export function catalogPublicationAction(kind, item) {
+  if (!id(item?.id)) return null;
+  if (kind === "projects") return item.status === "DRAFT" ? "publish" : item.status === "PUBLISHED" ? "unpublish" : null;
+  if (kind === "resumes") return item.active === false ? "activate" : item.active === true ? "deactivate" : null;
+  return null;
+}
+
+export async function changeCatalogPublication(request, kind, item, action, signal) {
+  if (!action || catalogPublicationAction(kind, item) !== action) throw new Error("Invalid publication action");
+  const result = parseCatalogItem(kind, await request(CATALOG[kind].path + "/" + item.id + "/" + action, {
+    method: "POST", signal,
+  }));
+  const expected = { publish: "unpublish", unpublish: "publish", activate: "deactivate", deactivate: "activate" };
+  if (result.id !== item.id || catalogPublicationAction(kind, result) !== expected[action]) throw invalid();
+  return result;
+}
+
+export function publicationError(error) {
+  if ([401, 403].includes(error?.status)) return "The request could not be authorized. Check your session.";
+  if (error?.status === 404) return "The record or publication API was not found. Check the backend version and refresh.";
+  if (error?.status === 409) return "The attached file may not be ready, or the record has changed. Refresh and check its status.";
+  return "The status change could not be confirmed. Refresh before trying again.";
 }
 
 export async function removeCatalog(request, kind, item, signal) {

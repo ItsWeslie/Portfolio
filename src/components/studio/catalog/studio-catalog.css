@@ -7,7 +7,7 @@
 }
 .studio-catalog-categories { grid-template-columns: minmax(140px, 1fr) 100px 80px; }
 .studio-catalog-technologies { grid-template-columns: minmax(130px, 1.35fr) minmax(90px, 1fr) minmax(75px, .7fr) 64px 80px; }
-.studio-catalog-projects { grid-template-columns: minmax(130px, 1.1fr) minmax(130px, 1fr) 88px 50px 112px; }
+.studio-catalog-projects { grid-template-columns: minmax(130px, 1.1fr) minmax(130px, 1fr) 88px 50px 152px; }
 .studio-catalog-heading { padding-block: 11px; }
 .studio-catalog-name {
   min-width: 0;
@@ -80,7 +80,7 @@
 .studio-catalog-delete-note { color: var(--muted); font-size: .85rem; line-height: 1.55; }
 @media (max-width: 1100px) and (min-width: 900px) {
   .studio-catalog-row { gap: 10px; padding-inline: 13px; }
-  .studio-catalog-projects { grid-template-columns: minmax(105px, 1fr) minmax(90px, 1fr) 75px 42px 105px; }
+  .studio-catalog-projects { grid-template-columns: minmax(105px, 1fr) minmax(90px, 1fr) 75px 42px 145px; }
 }
 @media (max-width: 720px) {
   .studio-catalog-heading { display: none; }
@@ -134,4 +134,14 @@
   .studio-catalog-profiles, .studio-catalog-socialLinks, .studio-catalog-resumes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .studio-catalog-profiles .studio-media-actions, .studio-catalog-socialLinks .studio-media-actions, .studio-catalog-resumes .studio-media-actions { grid-column: 1 / -1; justify-self: end; }
   .studio-social-url { grid-column: 1 / -1; }
+}
+
+/* Publication adds a fourth action to project and resume rows. */
+.studio-catalog-resumes { grid-template-columns: minmax(140px, 1.35fr) minmax(100px, 1fr) minmax(75px, .6fr) 152px; }
+@media (max-width: 1100px) and (min-width: 900px) {
+  .studio-catalog-resumes { grid-template-columns: minmax(115px, 1.2fr) minmax(95px, 1fr) minmax(65px, .6fr) 145px; }
+}
+@media (max-width: 720px) {
+  .studio-catalog-resumes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .studio-catalog-projects .studio-media-actions { grid-column: 1 / -1; justify-self: end; }
 }

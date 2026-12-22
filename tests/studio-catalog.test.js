@@ -5,6 +5,7 @@ import {
   catalogForm, validateCatalogForm, makeSlug, validHttps, parseCatalogItem, listCatalog, catalogOptions,
   saveCatalog, removeCatalog, editableCatalogItem, catalogError,
   validLocalDate, formatCatalogDate, catalogTitle,
+  catalogPublicationAction, changeCatalogPublication, publicationError,
 } from "../src/services/studio/catalog.js";
 
 const stamp = "2026-12-22T00:00:00Z";
@@ -313,4 +314,45 @@ test("resume CRUD uses protected paths and rejects active mutations or unexpecte
   await assert.rejects(saveCatalog(async () => active, "resumes", null, body), { code: "INVALID_RESPONSE" });
   assert.deepEqual(requests, [["/resumes", "GET"], ["/resumes", "POST"], ["/resumes/12", "PUT"], ["/resumes/12", "DELETE"]]);
   assert.match(catalogError(new StudioApiError(409, "CONFLICT", "secret"), "resumes", "delete"), /active resume cannot be deleted/);
+});
+
+test("publication actions derive only from known project and resume states", () => {
+  assert.equal(catalogPublicationAction("projects", project()), "publish");
+  assert.equal(catalogPublicationAction("projects", project({ status: "PUBLISHED" })), "unpublish");
+  assert.equal(catalogPublicationAction("resumes", resume()), "activate");
+  assert.equal(catalogPublicationAction("resumes", resume({ active: true })), "deactivate");
+  assert.equal(catalogPublicationAction("projects", project({ id: 0 })), null);
+  assert.equal(catalogPublicationAction("projects", project({ status: "OTHER" })), null);
+  assert.equal(catalogPublicationAction("resumes", resume({ active: "false" })), null);
+  assert.equal(catalogPublicationAction("technologies", technology()), null);
+});
+
+test("publication uses authenticated CSRF POST without a body and confirms the exact resulting state", async () => {
+  for (const [kind, input, next, action] of [
+    ["projects", project(), project({ status: "PUBLISHED" }), "publish"],
+    ["projects", project({ status: "PUBLISHED" }), project(), "unpublish"],
+    ["resumes", resume(), resume({ active: true }), "activate"],
+    ["resumes", resume({ active: true }), resume(), "deactivate"],
+  ]) {
+    const client = createStudioClient({ fetcher: async (url, options) => {
+      assert.equal(url, "/api/v1/admin/" + kind + "/" + input.id + "/" + action);
+      assert.equal(options.method, "POST");
+      assert.equal(options.body, undefined);
+      assert.equal(options.credentials, "include");
+      assert.equal(options.headers.get("X-CSRF-TOKEN"), "csrf");
+      return new Response(JSON.stringify(next), { headers: { "Content-Type": "application/json" }, status: 200 });
+    } });
+    const request = (path, options) => client.request(path, { ...options, csrfToken: "csrf" });
+    assert.deepEqual(await changeCatalogPublication(request, kind, input, action), next);
+    await assert.rejects(changeCatalogPublication(async () => input, kind, input, action), { code: "INVALID_RESPONSE" });
+    await assert.rejects(changeCatalogPublication(async () => ({ ...next, id: input.id + 1 }), kind, input, action), { code: "INVALID_RESPONSE" });
+  }
+  const never = () => assert.fail("Invalid action must not send a request");
+  await assert.rejects(changeCatalogPublication(never, "projects", project(), "activate"), /Invalid publication action/);
+  await assert.rejects(changeCatalogPublication(never, "projects", project({ id: 0 }), "publish"), /Invalid publication action/);
+  await assert.rejects(changeCatalogPublication(never, "technologies", technology(), "publish"), /Invalid publication action/);
+  await assert.rejects(changeCatalogPublication(never, "projects", project(), null), /Invalid publication action/);
+  assert.match(publicationError(new StudioApiError(403, "FORBIDDEN", "internal")), /authorized/);
+  assert.match(publicationError(new StudioApiError(409, "CONFLICT", "internal")), /not be ready/);
+  assert.doesNotMatch(publicationError(new StudioApiError(500, "UNKNOWN", "internal")), /internal/);
 });

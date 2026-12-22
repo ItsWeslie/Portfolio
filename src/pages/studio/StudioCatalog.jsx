@@ -8,6 +8,7 @@ import { CATALOG } from "@/services/studio/catalog.js";
 import StudioCatalogList from "@/components/studio/catalog/StudioCatalogList.jsx";
 import StudioCatalogForm from "@/components/studio/catalog/StudioCatalogForm.jsx";
 import StudioCatalogDelete from "@/components/studio/catalog/StudioCatalogDelete.jsx";
+import StudioCatalogPublication from "@/components/studio/catalog/StudioCatalogPublication.jsx";
 import StudioCatalogDetails from "@/components/studio/catalog/StudioCatalogDetails.jsx";
 import "@/components/studio/media/studio-media.css";
 import "@/components/studio/catalog/studio-catalog.css";
@@ -35,6 +36,12 @@ export default function StudioCatalog({ kind }) {
     close();
     state.refresh();
   }
+  function publicationChanged(action) {
+    setNotice({ publish: "Project published.", unpublish: "Project returned to draft.",
+      activate: "Resume activated.", deactivate: "Resume deactivated." }[action]);
+    close();
+    state.refresh();
+  }
   return <div className="studio-catalog-page">
     <div className="studio-page-heading studio-media-page-heading">
       <div><h1>{resource.title}</h1><p>{resource.description}</p></div>
@@ -48,12 +55,14 @@ export default function StudioCatalog({ kind }) {
       </div>
       {notice && <p role="status" className="studio-media-message">{notice}</p>}
       <StudioCatalogList kind={kind} state={state} disabled={busy} onEdit={item => open("edit", item)}
-        onView={item => open("view", item)} onDelete={item => open("delete", item)} />
+        onView={item => open("view", item)} onDelete={item => open("delete", item)} onPublication={item => open("publication", item)} />
     </Card>
     {modal?.type === "edit" && <StudioCatalogForm kind={kind} item={modal.item} state={modal.options}
       close={close} onSaved={saved} onAttemptFailed={() => state.refresh()} />}
     {modal?.type === "delete" && <StudioCatalogDelete kind={kind} item={modal.item} close={close}
       onDeleted={deleted} onAttemptFailed={() => state.refresh()} />}
+    {modal?.type === "publication" && <StudioCatalogPublication kind={kind} item={modal.item} close={close}
+      onChanged={publicationChanged} onAttemptFailed={() => state.refresh()} />}
     {modal?.type === "view" && <StudioCatalogDetails kind={kind} item={modal.item} technologies={modal.options.technologies} profiles={modal.options.profiles} close={close} />}
   </div>;
 }

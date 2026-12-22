@@ -1,9 +1,9 @@
-import { ChevronLeft, ChevronRight, Eye, Inbox, LoaderCircle, Pencil, Trash2 } from "lucide-react";
+import { CheckCircle, ChevronLeft, ChevronRight, CircleOff, Eye, EyeOff, Globe, Inbox, LoaderCircle, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import StudioIcon from "@/components/studio/StudioIcons.jsx";
-import { CATALOG, catalogTitle, contentSubtitle, editableCatalogItem, formatCatalogDate, isCareerKind } from "@/services/studio/catalog.js";
+import { CATALOG, catalogPublicationAction, catalogTitle, contentSubtitle, editableCatalogItem, formatCatalogDate, isCareerKind } from "@/services/studio/catalog.js";
 
-export default function StudioCatalogList({ kind, state, disabled, onEdit, onView, onDelete }) {
+export default function StudioCatalogList({ kind, state, disabled, onEdit, onView, onDelete, onPublication }) {
   const { status, data, categories, technologies, profiles, error, refresh, goTo } = state;
   const resource = CATALOG[kind];
   if (status === "loading") return <div className="studio-media-state" role="status"><LoaderCircle className="studio-spinner" aria-hidden="true" /> Loading {resource.plural}…</div>;
@@ -36,6 +36,9 @@ export default function StudioCatalogList({ kind, state, disabled, onEdit, onVie
         {data.items.map(item => {
           const name = catalogTitle(kind, item);
           const editable = editableCatalogItem(kind, item);
+          const action = catalogPublicationAction(kind, item);
+          const ActionIcon = { publish: Globe, unpublish: EyeOff, activate: CheckCircle, deactivate: CircleOff }[action];
+          const actionLabel = action && action[0].toUpperCase() + action.slice(1);
           return <li key={item.id} className={"studio-catalog-row studio-catalog-" + kind}>
             <div className="studio-catalog-name">
               <span className="studio-media-file-icon"><StudioIcon name={resource.icon} size={21} /></span>
@@ -50,7 +53,7 @@ export default function StudioCatalogList({ kind, state, disabled, onEdit, onVie
                 {item.technologyIds.length ? <>{item.technologyIds.slice(0, 3).map(id => <span key={id} className="studio-media-badge">{technologyName(id)}</span>)}
                   {item.technologyIds.length > 3 && <span className="studio-catalog-value">+{item.technologyIds.length - 3} more</span>}</> : <span className="studio-catalog-value">None</span>}
               </div>
-              <div><span className="studio-media-mobile-label">Status</span><span className={"studio-media-badge " + (editable ? "studio-media-badge-pending" : "")}>{item.status === "DRAFT" ? "Draft" : item.status.toLowerCase().replaceAll("_", " ")}</span></div>
+              <div><span className="studio-media-mobile-label">Status</span><span className={"studio-media-badge " + (editable ? "studio-media-badge-pending" : "studio-media-badge-ready")}>{item.status === "DRAFT" ? "Draft" : item.status === "PUBLISHED" ? "Published" : item.status.toLowerCase().replaceAll("_", " ")}</span></div>
             </>}
             {profile && <>
               <div className="studio-catalog-value"><span className="studio-media-mobile-label">Location</span><span>{item.location || "—"}</span></div>
@@ -76,6 +79,8 @@ export default function StudioCatalogList({ kind, state, disabled, onEdit, onVie
               </div>
             </> : !profile && !resume && <div className="studio-catalog-value"><span className="studio-media-mobile-label">Order</span><span>{item.displayOrder}</span></div>}
             <div className="studio-media-actions">
+              {ActionIcon && <Button type="button" size="icon" variant="ghost" title={actionLabel} aria-label={actionLabel + " " + name}
+                disabled={disabled} onClick={() => onPublication(item)}><ActionIcon aria-hidden="true" /></Button>}
               {(project || career || profile || social || resume) && <Button type="button" size="icon" variant="ghost" title="View details" aria-label={"View " + name} disabled={disabled} onClick={() => onView(item)}><Eye aria-hidden="true" /></Button>}
               <Button type="button" size="icon" variant="ghost" title={editable ? "Edit" : resume ? "Active resumes cannot be edited" : "Only drafts can be edited"} aria-label={"Edit " + name}
                 disabled={disabled || !editable} onClick={() => onEdit(item)}><Pencil aria-hidden="true" /></Button>
