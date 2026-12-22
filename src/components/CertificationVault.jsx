@@ -1,10 +1,9 @@
 import { filterCertifications, getCertificatePage, selectVisible, paginationItems } from "../features/certifications/certificateFilters";
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Download, Maximize2, Search, X, FileText, ExternalLink } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Maximize2, Search, X, FileText, ExternalLink } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import useCertificateFile from "../features/public/useCertificateFile";
 import coreJava from "../assets/coreJava.png";
 import javaNptel from "../assets/javaNptel.png";
@@ -22,6 +21,8 @@ const localCertifications = [
 
 
 const PAGE_SIZE = 5;
+// Keep the Radix menu out of the portfolio’s initial JavaScript budget.
+const CertificateSort = lazy(() => import("../features/certifications/CertificateSort"));
 
 export default function CertificationVault({ certifications = localCertifications, live = false }) {
   const [query, setQuery] = useState("");
@@ -108,16 +109,14 @@ export default function CertificationVault({ certifications = localCertification
         </div>
         <div className="cert-sort">
           <span id="certificate-sort-label">Sort by</span>
-          <Select value={sort} onValueChange={(value) => updateFilters(query, category, value)}>
-            <SelectTrigger className="cert-sort-trigger" aria-labelledby="certificate-sort-label">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper" align="end" sideOffset={6}>
-              <SelectItem value="newest">Newest</SelectItem>
-              <SelectItem value="oldest">Oldest</SelectItem>
-              <SelectItem value="title">A–Z</SelectItem>
-            </SelectContent>
-          </Select>
+          <Suspense fallback={
+            <button type="button" className="cert-sort-trigger flex items-center justify-between gap-2" aria-labelledby="certificate-sort-label" disabled>
+              {{ newest: "Newest", oldest: "Oldest", title: "A–Z" }[sort]}
+              <ChevronDown size={16} className="text-muted-foreground" aria-hidden="true" />
+            </button>
+          }>
+            <CertificateSort value={sort} onValueChange={(value) => updateFilters(query, category, value)} />
+          </Suspense>
         </div>
       </div>
 
