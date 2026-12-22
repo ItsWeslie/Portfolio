@@ -7,7 +7,6 @@ function admin(data) {
   return { email: data.email, role: data.role };
 }
 
-// The session provider in Phase 6.2 will hold CSRF tokens in memory and rotate them after login.
 export function createStudioAuth(client) {
   return {
     async csrf(signal) {
@@ -25,8 +24,10 @@ export function createStudioAuth(client) {
     async me(signal) {
       return admin(await client.request("/auth/me", { signal }));
     },
-    logout(csrfToken, signal) {
-      return client.request("/auth/logout", { method: "POST", csrfToken, signal });
+    async logout(csrfToken, signal) {
+      const result = await client.request("/auth/logout", { method: "POST", csrfToken, signal });
+      if (result !== null) throw new StudioApiError(200, "INVALID_RESPONSE", "The Studio API returned an unexpected logout response.");
+      return result;
     },
   };
 }

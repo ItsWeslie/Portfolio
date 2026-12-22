@@ -42,3 +42,100 @@
   font-size: clamp(1.7rem, 4vw, 2.25rem);
   letter-spacing: -.045em;
 }
+
+.studio-login,
+.studio-session-gate,
+.studio-dashboard {
+  gap: 20px;
+}
+.studio-login-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--gold-ink);
+}
+.studio-login-heading {
+  display: grid;
+  gap: 6px;
+}
+.studio-login-form {
+  display: grid;
+  gap: 18px;
+}
+.studio-login-field {
+  display: grid;
+  gap: 8px;
+}
+.studio-login-field label {
+  font-size: .875rem;
+  font-weight: 600;
+}
+.studio-login-field input {
+  height: 44px;
+  font-size: 1rem;
+}
+.studio-password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.studio-password-field input {
+  padding-right: 48px;
+}
+.studio-password-field button {
+  position: absolute;
+  right: 4px;
+  width: 36px;
+  height: 36px;
+}
+.studio-sign-in {
+  height: 44px;
+  justify-content: center;
+}
+.studio-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.studio-back-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.studio-back-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.studio-notice {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: .875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.studio-notice-error {
+  border-color: var(--destructive);
+  color: var(--text);
+}
+.studio-admin-email {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.studio-spinner {
+  animation: studio-spin 1s linear infinite;
+}
+@keyframes studio-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-spinner { animation: none; }
+}
