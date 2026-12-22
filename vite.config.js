@@ -18,6 +18,15 @@ export default defineConfig(({ mode, command }) => {
   plugins: [react(), tailwindcss(), portfolioSeo(resolveSeoConfig(env, command))],
   define: { __PORTFOLIO_SHOW_NOTICE__: JSON.stringify(release.showNotice) },
   build: { manifest: true },
+  // Local same-origin requests preserve Spring Session cookies and avoid changing the public WesMind client.
+  server: {
+    proxy: {
+      '^/api/v1/admin(?:/|$)': {
+        target: env.STUDIO_DEV_PROXY_TARGET || 'http://localhost:8080',
+        changeOrigin: false,
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

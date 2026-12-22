@@ -1,0 +1,44 @@
+.studio-frame {
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  display: flex;
+  flex-direction: column;
+}
+.studio-frame-header {
+  min-height: 64px;
+  padding: 14px clamp(20px, 4vw, 56px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.studio-frame-wordmark {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+.studio-frame-wordmark span {
+  color: var(--gold-ink);
+  font-style: italic;
+}
+.studio-frame-content {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 5vw, 56px);
+}
+.studio-entry {
+  width: min(100%, 440px);
+  padding: clamp(24px, 5vw, 36px);
+  border: 1px solid var(--line);
+  background: var(--surface2);
+  box-shadow: var(--shadow);
+}
+.studio-entry-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 4vw, 2.25rem);
+  letter-spacing: -.045em;
+}
