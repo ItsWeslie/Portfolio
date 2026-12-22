@@ -92,9 +92,15 @@ try {
   console.log("PASS: isolated failure falls back to original static projects, retry restores live data.");
 
   emptyPortfolio = true;
+  const missingResume = page.waitForResponse(response => new URL(response.url()).pathname === root+"resume" && response.status() === 404);
   await page.reload();
+  await missingResume;
+  await page.waitForLoadState("networkidle");
   await projects.locator(".deck-summary h3").filter({hasText:"Employee Management System"}).waitFor();
-  await page.locator("#home").getByText("No active resume available.").waitFor();
+  assert.equal(await page.getByText("No active resume available.",{exact:true}).count(),0);
+  assert.equal(await page.getByText("Checking active resume…",{exact:true}).count(),0);
+  assert.equal(await page.getByText("Active resume temporarily unavailable.",{exact:true}).count(),0);
+  assert.equal(await page.locator("#home .editorial-footer a[download]").count(),0);
   assert.equal(await page.locator("a[href$='Sam_Resume.pdf']").count(),0);
   assert.equal(await page.locator(".sw-nav-resume").count(),0);
   await page.locator("#experience").waitFor({state:"detached"});

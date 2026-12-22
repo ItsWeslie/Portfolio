@@ -34,9 +34,8 @@ export default function HeroSection({ profile, portraitUrl, resumeUrl, resumeSta
         <span>{profile?.fullName || "SAM WESLIE"} / PORTFOLIO</span>
       </div>
       <PortfolioDataStatus status={status} retry={retry} />
-      {resumeStatus && resumeStatus !== "demo" && resumeStatus !== "ready" && <div className="portfolio-data-status" role="status">
-        <span>{resumeStatus === "loading" ? "Checking active resume…" : resumeStatus === "error" ? "Active resume temporarily unavailable." : "No active resume available."}</span>
-        {resumeStatus === "error" && <button type="button" onClick={retry}>Retry live data</button>}
+      {resumeStatus === "error" && <div className="portfolio-data-status">
+        <button type="button" onClick={retry}>Retry live data</button>
       </div>}
     </section>
   );
