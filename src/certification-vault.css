@@ -131,8 +131,16 @@
   overflow: hidden;
 }
 .cert-document img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.cert-category { margin: 14px 0; color: var(--muted); font-size: var(--text-label); }
-.cert-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.cert-category { margin: 14px 0 0; color: var(--muted); font-size: var(--text-label); }
+.cert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin-top: 18px;
+}
+.cert-actions:empty { display: none; }
 .cert-actions .sw-btn { min-height: 44px; }
 .cert-empty { padding: 40px 12px; border-block: 1px solid var(--line); text-align: center; }
 .cert-empty h3 { margin: 0; font-size: 18px; font-weight: 600; }
