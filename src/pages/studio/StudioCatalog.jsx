@@ -23,7 +23,7 @@ export default function StudioCatalog({ kind }) {
   // Keep form lookups stable during a failed mutation or a background refresh.
   function open(type, item = null) {
     setNotice("");
-    setModal({ type, item, options: { categories: state.categories, technologies: state.technologies } });
+    setModal({ type, item, options: { categories: state.categories, technologies: state.technologies, profiles: state.profiles } });
   }
   function saved() {
     setNotice(modal.item ? "Changes saved." : (kind === "projects" ? "Project draft created." : "New " + resource.singular + " created."));
@@ -54,6 +54,6 @@ export default function StudioCatalog({ kind }) {
       close={close} onSaved={saved} onAttemptFailed={() => state.refresh()} />}
     {modal?.type === "delete" && <StudioCatalogDelete kind={kind} item={modal.item} close={close}
       onDeleted={deleted} onAttemptFailed={() => state.refresh()} />}
-    {modal?.type === "view" && <StudioCatalogDetails kind={kind} item={modal.item} technologies={modal.options.technologies} close={close} />}
+    {modal?.type === "view" && <StudioCatalogDetails kind={kind} item={modal.item} technologies={modal.options.technologies} profiles={modal.options.profiles} close={close} />}
   </div>;
 }

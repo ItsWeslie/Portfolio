@@ -5,7 +5,7 @@ import { CATALOG_PAGE_SIZE, catalogError, catalogOptions, listCatalog } from "@/
 export default function useStudioCatalogPage(kind) {
   const { request } = useStudioSession();
   const [query, setQuery] = useState({ page: 0, revision: 0 });
-  const [state, setState] = useState({ status: "loading", data: null, categories: [], technologies: [], error: "" });
+  const [state, setState] = useState({ status: "loading", data: null, categories: [], technologies: [], profiles: [], error: "" });
 
   const goTo = useCallback(page => {
     setState(previous => ({ ...previous, status: "loading", error: "" }));
@@ -25,12 +25,13 @@ export default function useStudioCatalogPage(kind) {
       listCatalog(request, kind, query.page, CATALOG_PAGE_SIZE, signal),
       ["technologies", "projects"].includes(kind) ? catalogOptions(request, "categories", signal) : [],
       kind === "projects" ? catalogOptions(request, "technologies", signal) : [],
-    ]).then(([data, categories, technologies]) => {
+      kind === "socialLinks" ? catalogOptions(request, "profiles", signal) : [],
+    ]).then(([data, categories, technologies, profiles]) => {
       if (!active) return;
       if (query.page > Math.max(0, data.totalPages - 1)) goTo(Math.max(0, data.totalPages - 1));
-      else setState({ status: "ready", data, categories, technologies, error: "" });
+      else setState({ status: "ready", data, categories, technologies, profiles, error: "" });
     }).catch(error => {
-      if (active) setState({ status: "error", data: null, categories: [], technologies: [], error: catalogError(error, kind, "list") });
+      if (active) setState({ status: "error", data: null, categories: [], technologies: [], profiles: [], error: catalogError(error, kind, "list") });
     }).finally(() => { clearTimeout(timeout); controller.abort(); });
     return () => { active = false; clearTimeout(timeout); controller.abort(); };
   }, [kind, query, request, goTo]);

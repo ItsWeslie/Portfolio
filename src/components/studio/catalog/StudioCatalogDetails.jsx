@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import useStudioSession from "@/hooks/studio/useStudioSession.js";
 import useStudioMediaRecord from "@/hooks/studio/useStudioMediaRecord.js";
-import { CAREER_FIELDS, catalogTitle, careerSubtitle, formatCatalogDate, isCareerKind } from "@/services/studio/catalog.js";
+import { CONTENT_FIELDS, catalogTitle, contentSubtitle, formatCatalogDate, hasContentFields } from "@/services/studio/catalog.js";
 import StudioMediaDialog from "../media/StudioMediaDialog.jsx";
 import StudioMediaPreview from "../media/StudioMediaPreview.jsx";
 
@@ -14,10 +14,12 @@ function ExternalLink({ url }) {
   return url ? <a href={url} target="_blank" rel="noopener noreferrer">{url}</a> : "Not provided";
 }
 
-export default function StudioCatalogDetails({ kind, item, technologies, close }) {
+export default function StudioCatalogDetails({ kind, item, technologies, profiles, close }) {
   const { busy } = useStudioSession();
   const [preview, setPreview] = useState(false);
-  const career = isCareerKind(kind);
+  const content = hasContentFields(kind);
+  const profile = kind === "profiles";
+  const social = kind === "socialLinks";
   const certificate = kind === "certifications";
   const mediaId = certificate ? item.documentId : item.imageId;
   const media = useStudioMediaRecord(mediaId, certificate ? "certificate" : "image");
@@ -27,13 +29,13 @@ export default function StudioCatalogDetails({ kind, item, technologies, close }
     if (media.status !== "ready") return "Loading file details…";
     return <span className="studio-catalog-detail-media">
       <span>{media.item.fileName}</span>
-      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setPreview(true)}>Preview {certificate ? "document" : "image"}</Button>
+      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setPreview(true)}>Preview {certificate ? "document" : profile ? "portrait" : "image"}</Button>
     </span>;
   }
   if (preview && media.item) return <StudioMediaPreview item={media.item} close={() => setPreview(false)} />;
-  return <StudioMediaDialog title={catalogTitle(kind, item)} description={career ? careerSubtitle(kind, item) : "/" + item.slug} close={close} wide>
+  return <StudioMediaDialog title={catalogTitle(kind, item)} description={content ? contentSubtitle(kind, item) : social ? profiles.find(profile => profile.id === item.profileId)?.fullName ?? "Unavailable profile" : "/" + item.slug} close={close} wide>
     <dl className="studio-catalog-detail">
-      {career ? CAREER_FIELDS[kind].filter(field => !["name", "issuer", "designation", "company", "degree", "institution"].includes(field.key)).map(field => {
+      {content ? CONTENT_FIELDS[kind].filter(field => !["fullName", "name", "issuer", "designation", "company", "degree", "institution"].includes(field.key)).map(field => {
         const value = item[field.key];
         return <Detail key={field.key} label={field.label} wide={field.wide}>
           {field.type === "date" ? (field.key === "endDate" && item.currentJob ? "Present" : formatCatalogDate(value))
@@ -42,7 +44,11 @@ export default function StudioCatalogDetails({ kind, item, technologies, close }
             : field.type === "media" ? mediaDetails()
             : value || "Not provided"}
         </Detail>;
-      }) : <>
+      }) : social ? <>
+        <Detail label="Profile">{profiles.find(profile => profile.id === item.profileId)?.fullName ?? "Unavailable profile"}</Detail>
+        <Detail label="Display order">{item.displayOrder}</Detail>
+        <Detail label="Profile URL" wide><ExternalLink url={item.url} /></Detail>
+      </> : <>
         <Detail label="Status">{item.status === "DRAFT" ? "Draft" : item.status}</Detail>
         <Detail label="Display order">{item.displayOrder}</Detail>
         <Detail label="Description" wide>{item.description || "Not provided"}</Detail>

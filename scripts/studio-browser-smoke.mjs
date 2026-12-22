@@ -80,7 +80,13 @@ try {
     ...careerCommon(i + 1), institution: "Example University", degree: "Degree " + (i + 1),
     specialization: null, startDate: null, endDate: null, description: null,
   }));
-  const catalog = { "technology-categories": categories, technologies, projects, certifications, experiences, education };
+  const profiles = [
+    { ...careerCommon(1), fullName: "Example Developer", designation: "Engineer", location: null, email: null, bio: null, imageId: null },
+  ];
+  const socialLinks = [
+    { ...catalogCommon(1, 0), profileId: 1, platform: "LinkedIn", url: "https://linkedin.com/in/example" },
+  ];
+  const catalog = { "technology-categories": categories, technologies, projects, certifications, experiences, education, profiles, "social-links": socialLinks };
   let catalogSequence = 100;
   const cookie = (value, maxAge = "") => "STUDIO_SESSION=" + value + "; Path=/; HttpOnly; SameSite=Lax" + maxAge;
   const json = (route, status, data, setCookie) => route.fulfill({
@@ -149,17 +155,18 @@ try {
         }
         if (request.method() === "GET") return item ? json(route, 200, item) : fail(route, 404, "NOT_FOUND");
         assert.equal(request.method(), "DELETE");
-        if (certifications.some(value => value.documentId === id) || projects.some(value => value.imageId === id)) return fail(route, 409, "CONFLICT");
+        if (certifications.some(value => value.documentId === id) || projects.some(value => value.imageId === id) || profiles.some(value => value.imageId === id)) return fail(route, 409, "CONFLICT");
         mediaItems = mediaItems.filter(value => value.id !== id);
         mediaBytes.delete(id);
         return route.fulfill({ status: 204 });
       }
-      const catalogMatch = /^(technology-categories|technologies|projects|certifications|experiences|education)(?:\/(\d+))?$/.exec(contentPath);
+      const catalogMatch = /^(technology-categories|technologies|projects|certifications|experiences|education|profiles|social-links)(?:\/(\d+))?$/.exec(contentPath);
       if (catalogMatch) {
         const kind = catalogMatch[1], records = catalog[kind], itemId = Number(catalogMatch[2]);
         const item = records.find(record => record.id === itemId);
         const method = request.method();
         const career = ["certifications", "experiences", "education"].includes(kind);
+        const noOrder = career || kind === "profiles";
         if (partialFailure?.endpoint === kind) return fail(route, partialFailure.status, "MOCK_FAILURE");
         if (method === "GET" && catalogMatch[2]) return item ? json(route, 200, item) : fail(route, 404, "NOT_FOUND");
         if (method === "POST" || method === "PUT") {
@@ -172,7 +179,9 @@ try {
               : kind === "certifications" ? ["name", "issuer", "issuedDate", "expiryDate", "credentialId", "credentialUrl", "documentId"]
                 : kind === "experiences" ? ["company", "designation", "startDate", "endDate", "description", "currentJob"]
                   : kind === "education" ? ["institution", "degree", "specialization", "startDate", "endDate", "description"]
-                    : ["name", "displayOrder"];
+                    : kind === "profiles" ? ["fullName", "designation", "email", "location", "bio", "imageId"]
+                      : kind === "social-links" ? ["profileId", "platform", "url", "displayOrder"]
+                        : ["name", "displayOrder"];
           assert.deepEqual(Object.keys(body).sort(), keys.sort());
           if (kind === "technologies" && !categories.some(value => value.id === body.categoryId)) return fail(route, 404, "NOT_FOUND");
           if (kind === "projects") {
@@ -184,9 +193,14 @@ try {
             const end = kind === "certifications" ? body.expiryDate : body.endDate;
             if (start && end && end < start || kind === "experiences" && body.currentJob && end) return fail(route, 400, "BAD_REQUEST");
             if (kind === "certifications" && body.documentId !== null && !mediaItems.some(value => value.id === body.documentId && value.status === "READY" && (value.contentType.startsWith("image/") || value.contentType === "application/pdf"))) return fail(route, 409, "CONFLICT");
+          } else if (kind === "profiles") {
+            if (body.imageId !== null && !mediaItems.some(value => value.id === body.imageId && value.status === "READY" && value.contentType.startsWith("image/"))) return fail(route, 409, "CONFLICT");
+          } else if (kind === "social-links") {
+            if (!profiles.some(value => value.id === body.profileId)) return fail(route, 404, "NOT_FOUND");
+            assert.ok(body.url.startsWith("https://") && body.platform && body.displayOrder >= 0);
           } else if (records.some(value => value.id !== itemId && value.name === body.name && (kind !== "technologies" || value.categoryId === body.categoryId))) return fail(route, 409, "CONFLICT");
           const recordId = item?.id ?? ++catalogSequence;
-          const result = { ...(career ? careerCommon(recordId) : catalogCommon(recordId, body.displayOrder)), ...body, ...(kind === "projects" ? { status: "DRAFT" } : {}) };
+          const result = { ...(noOrder ? careerCommon(recordId) : catalogCommon(recordId, body.displayOrder)), ...body, ...(kind === "projects" ? { status: "DRAFT" } : {}) };
           if (item) records[records.indexOf(item)] = result;
           else records.push(result);
           return json(route, method === "POST" ? 201 : 200, result);
@@ -195,7 +209,8 @@ try {
           if (!item) return fail(route, 404, "NOT_FOUND");
           if ((kind === "projects" && item.status !== "DRAFT") ||
               (kind === "technology-categories" && technologies.some(value => value.categoryId === itemId)) ||
-              (kind === "technologies" && projects.some(value => value.technologyIds.includes(itemId)))) return fail(route, 409, "CONFLICT");
+              (kind === "technologies" && projects.some(value => value.technologyIds.includes(itemId))) ||
+              (kind === "profiles" && socialLinks.some(value => value.profileId === itemId))) return fail(route, 409, "CONFLICT");
           records.splice(records.indexOf(item), 1);
           return route.fulfill({ status: 204 });
         }
@@ -203,7 +218,7 @@ try {
         const size = Number(url.searchParams.get("size")), number = Number(url.searchParams.get("page"));
         assert.ok([1, 4, 10, 100].includes(size));
         assert.ok(Number.isInteger(number) && number >= 0);
-        const items = emptyContent ? [] : [...records].sort((a, b) => career ? b.id - a.id : a.displayOrder - b.displayOrder || a.id - b.id);
+        const items = emptyContent ? [] : [...records].sort((a, b) => noOrder ? b.id - a.id : a.displayOrder - b.displayOrder || a.id - b.id);
         return json(route, 200, { page: number, size, totalElements: items.length, totalPages: Math.ceil(items.length / size),
           items: items.slice(number * size, (number + 1) * size) });
       }
@@ -283,7 +298,7 @@ try {
 
   // Direct links, the old lab parameter and protected routes must not reveal
   // authenticated content, or load the portfolio UI.
-  for (const path of ["/studio", "/studio/login", "/studio/projects", "/studio?preview=parametric-wave", "/studio/dashboard", "/studio/media", "/studio/certifications", "/studio/experiences", "/studio/education"]) {
+  for (const path of ["/studio", "/studio/login", "/studio/projects", "/studio?preview=parametric-wave", "/studio/dashboard", "/studio/media", "/studio/certifications", "/studio/experiences", "/studio/education", "/studio/profiles", "/studio/social-links"]) {
     await page.goto(origin + path);
     await waitLogin();
     assert.equal(await dashboardHeading.count(), 0);
@@ -847,6 +862,122 @@ try {
   await waitDashboard();
   await waitTotals({ ...totals, media: 11 });
   console.log("PASS: Studio career CRUD, date validation, current-job end-date handling, private PDF preview/download, certificate attachment replacement, pagination, retry and responsive layout.");
+
+  // Phase 6.7: profile CRUD, secure portraits and social-link associations.
+  await navigate("Profile");
+  await page.getByRole("heading", { name: "Profile (1)", exact: true }).waitFor();
+  form = await openCatalogForm("Add profile", "Add profile");
+  await form.getByRole("button", { name: "Create profile" }).click();
+  await form.getByText("Full name is required (up to 150 characters).", { exact: true }).waitFor();
+  await form.getByLabel("Full name").fill("Studio Developer");
+  await form.getByLabel("Designation (optional)").fill("Backend Engineer");
+  await form.getByLabel("Location (optional)").fill("Chennai");
+  await form.getByLabel("Email (optional)").fill("bad-email");
+  await form.getByLabel("Biography (optional)").fill("Building reliable software.");
+  await form.getByRole("button", { name: "Create profile" }).click();
+  await form.getByText("Enter a valid email address.", { exact: true }).waitFor();
+  await form.getByLabel("Email (optional)").fill("studio@example.org");
+  await form.getByRole("button", { name: "Select portrait" }).click();
+  await picker.getByRole("button", { name: "Select architecture.png" }).waitFor();
+  assert.equal(await picker.getByRole("button", { name: "Select resume.pdf" }).count(), 0);
+  await picker.getByRole("button", { name: "Select architecture.png" }).click();
+  await form.getByText("architecture.png", { exact: true }).waitFor();
+  assert.equal(await form.getByLabel("Full name").inputValue(), "Studio Developer");
+  await page.screenshot({ path: "wave-screenshots/studio-profile-form-dark.png" });
+  await form.getByRole("button", { name: "Create profile" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Profile (2)", exact: true }).waitFor();
+  const createdProfile = profiles.find(value => value.fullName === "Studio Developer");
+  assert.equal(createdProfile.imageId, 13);
+  assert.equal(createdProfile.email, "studio@example.org");
+  await page.screenshot({ path: "wave-screenshots/studio-profile-dark.png" });
+  let profileDetails = await openCatalogForm("View Studio Developer", "Studio Developer");
+  await profileDetails.getByText("Building reliable software.", { exact: true }).waitFor();
+  await profileDetails.getByRole("button", { name: "Preview portrait" }).click();
+  await preview.getByRole("button", { name: "Download" }).waitFor();
+  const portraitDownload = page.waitForEvent("download");
+  await preview.getByRole("button", { name: "Download" }).click();
+  assert.deepEqual(await readFile(await (await portraitDownload).path()), pngBytes);
+  await preview.getByRole("button", { name: "Close", exact: true }).click();
+  await profileDetails.waitFor();
+  await profileDetails.getByRole("button", { name: "Close", exact: true }).click();
+  form = await openCatalogForm("Edit Studio Developer", "Edit profile");
+  await form.getByText("architecture.png", { exact: true }).waitFor();
+  await form.getByLabel("Designation (optional)").fill("Software Engineer");
+  await form.getByRole("button", { name: "Remove", exact: true }).click();
+  await form.getByText("No portrait selected", { exact: true }).waitFor();
+  await form.getByRole("button", { name: "Select portrait" }).click();
+  await picker.getByRole("button", { name: "Select architecture.png" }).click();
+  await form.getByText("architecture.png", { exact: true }).waitFor();
+  await page.setViewportSize({ width: 320, height: 700 });
+  assert.ok(await form.evaluate(element => element.getBoundingClientRect().width <= innerWidth && element.getBoundingClientRect().height <= innerHeight));
+  await page.screenshot({ path: "wave-screenshots/studio-profile-form-mobile.png" });
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Profile (2)", exact: true }).waitFor();
+  assert.equal(profiles.find(value => value.id === createdProfile.id).designation, "Software Engineer");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: "wave-screenshots/studio-profile-mobile.png" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await navigate("Social links");
+  await page.getByRole("heading", { name: "Social links (1)", exact: true }).waitFor();
+  form = await openCatalogForm("Add social link", "Add social link");
+  await form.getByRole("button", { name: "Create social link" }).click();
+  await form.getByText("Select an available profile.", { exact: true }).waitFor();
+  await form.getByLabel("Profile", { exact: true }).selectOption(String(createdProfile.id));
+  await form.getByLabel("Platform", { exact: true }).fill("GitHub");
+  await form.getByLabel("Profile URL").fill("http://github.com/example");
+  await form.getByRole("button", { name: "Create social link" }).click();
+  await form.getByText("Enter a valid HTTPS URL without credentials.", { exact: true }).waitFor();
+  await form.getByLabel("Profile URL").fill("https://github.com/example");
+  await form.getByLabel("Display order").fill("2");
+  await page.screenshot({ path: "wave-screenshots/studio-social-form-dark.png" });
+  await form.getByRole("button", { name: "Create social link" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Social links (2)", exact: true }).waitFor();
+  assert.equal(socialLinks.find(value => value.platform === "GitHub").profileId, createdProfile.id);
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+  await page.screenshot({ path: "wave-screenshots/studio-social-light.png" });
+  profileDetails = await openCatalogForm("View GitHub", "GitHub");
+  assert.equal(await profileDetails.getByRole("link", { name: "https://github.com/example" }).getAttribute("href"), "https://github.com/example");
+  await profileDetails.getByRole("button", { name: "Close", exact: true }).click();
+  form = await openCatalogForm("Edit GitHub", "Edit social link");
+  await form.getByLabel("Display order").fill("0");
+  await form.getByLabel("Profile URL").fill("https://github.com/example/updated");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await form.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Social links (2)", exact: true }).waitFor();
+  assert.equal(socialLinks.find(value => value.platform === "GitHub").displayOrder, 0);
+  assert.equal(socialLinks.find(value => value.platform === "GitHub").url, "https://github.com/example/updated");
+  await page.setViewportSize({ width: 320, height: 700 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: "wave-screenshots/studio-social-mobile.png" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await navigate("Profile");
+  await page.getByRole("heading", { name: "Profile (2)", exact: true }).waitFor();
+  deletion = await openCatalogForm("Delete Studio Developer", "Delete profile");
+  await deletion.getByRole("button", { name: "Delete profile", exact: true }).click();
+  await deletion.getByRole("alert").filter({ hasText: "This record may be in use" }).waitFor();
+  await deletion.getByRole("button", { name: "Cancel", exact: true }).click();
+  await navigate("Social links");
+  await page.getByRole("heading", { name: "Social links (2)", exact: true }).waitFor();
+  deletion = await openCatalogForm("Delete GitHub", "Delete social link");
+  await deletion.getByRole("button", { name: "Delete social link", exact: true }).click();
+  await deletion.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Social links (1)", exact: true }).waitFor();
+  await navigate("Profile");
+  await page.getByRole("heading", { name: "Profile (2)", exact: true }).waitFor();
+  deletion = await openCatalogForm("Delete Studio Developer", "Delete profile");
+  await deletion.getByRole("button", { name: "Delete profile", exact: true }).click();
+  await deletion.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Profile (1)", exact: true }).waitFor();
+  assert.ok(mediaItems.some(value => value.id === 13));
+  await navigate("Overview");
+  await waitDashboard();
+  await waitTotals({ ...totals, media: 11 });
+  console.log("PASS: Studio profile and social-link CRUD, HTTPS and email validation, private portrait preview/download, relation conflict, media retention and responsive layout.");
 
   // An unauthorized content response clears protected UI immediately.
   contentDenied = true;

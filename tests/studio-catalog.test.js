@@ -203,3 +203,65 @@ test("career records use exact protected Spring DTO paths, pagination, PUT and D
   }
   assert.match(catalogError(new StudioApiError(409, "CONFLICT", "secret"), "certifications", "update"), /document may not be ready/);
 });
+
+const profile = (extra = {}) => ({ ...careerCommon, fullName: "Example Developer", designation: "Software Engineer",
+  email: "dev@example.org", location: "Chennai", bio: "Building software.", imageId: 13, ...extra });
+const socialLink = (extra = {}) => ({ ...common, profileId: 12, platform: "GitHub", url: "https://github.com/example", ...extra });
+
+test("profile DTO keeps personal fields and optional portrait without display order or publishing state", () => {
+  const item = profile();
+  const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...body } = item;
+  assert.deepEqual(validateCatalogForm("profiles", catalogForm("profiles", item)), { errors: {}, body });
+  assert.deepEqual(parseCatalogItem("profiles", { ...item, arbitrary: true }), item);
+  assert.equal(catalogTitle("profiles", item), item.fullName);
+  assert.deepEqual(validateCatalogForm("profiles", { ...catalogForm("profiles"), fullName: " Example " }), {
+    errors: {}, body: { fullName: "Example", designation: null, location: null, email: null, bio: null, imageId: null },
+  });
+});
+
+test("profile validation enforces length, email and positive portrait ID", () => {
+  const { errors } = validateCatalogForm("profiles", { ...catalogForm("profiles"), fullName: " ", designation: "a".repeat(151),
+    email: "bad address", location: "a".repeat(256), bio: "a".repeat(20001), imageId: 0 });
+  assert.deepEqual(Object.keys(errors).sort(), ["bio", "designation", "email", "fullName", "imageId", "location"]);
+  assert.throws(() => parseCatalogItem("profiles", profile({ imageId: -1 })), { code: "INVALID_RESPONSE" });
+  assert.throws(() => parseCatalogItem("profiles", profile({ fullName: "" })), { code: "INVALID_RESPONSE" });
+});
+
+test("social link form matches backend profile relationship and display order", () => {
+  const item = socialLink();
+  const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...body } = item;
+  assert.deepEqual(validateCatalogForm("socialLinks", catalogForm("socialLinks", item)), { errors: {}, body });
+  assert.deepEqual(parseCatalogItem("socialLinks", item), item);
+  assert.equal(catalogTitle("socialLinks", item), "GitHub");
+  assert.deepEqual(validateCatalogForm("socialLinks", { profileId: "12", platform: " LinkedIn ", url: " https://linkedin.com/in/example ", displayOrder: "5" }),
+    { errors: {}, body: { profileId: 12, platform: "LinkedIn", url: "https://linkedin.com/in/example", displayOrder: 5 } });
+});
+
+test("social links reject missing profile, unsafe URLs, invalid ordering and platform limits", () => {
+  const { errors } = validateCatalogForm("socialLinks", { profileId: "", platform: "x".repeat(81), url: "javascript:alert(1)", displayOrder: "-1" });
+  assert.deepEqual(Object.keys(errors).sort(), ["displayOrder", "platform", "profileId", "url"]);
+  for (const item of [socialLink({ profileId: 0 }), socialLink({ platform: "" }), socialLink({ url: "http://example.com" }),
+    socialLink({ url: "https://user@example.com" }), socialLink({ displayOrder: -1 })]) {
+    assert.throws(() => parseCatalogItem("socialLinks", item), { code: "INVALID_RESPONSE" });
+  }
+});
+
+test("profile and social CRUD use exact API paths and preserve backend conflict handling", async () => {
+  for (const [kind, path, item] of [["profiles", "/profiles", profile()], ["socialLinks", "/social-links", socialLink()]]) {
+    const calls = [];
+    const body = validateCatalogForm(kind, catalogForm(kind, item)).body;
+    const request = async (url, options) => {
+      calls.push([url, options.method ?? "GET"]);
+      if (options.method === "DELETE") return null;
+      if (options.method) { assert.deepEqual(options.body, body); return item; }
+      return page([item], 1);
+    };
+    assert.deepEqual((await listCatalog(request, kind)).items, [item]);
+    assert.deepEqual(await saveCatalog(request, kind, null, body), item);
+    assert.deepEqual(await saveCatalog(request, kind, item, body), item);
+    await removeCatalog(request, kind, item);
+    assert.deepEqual(calls, [[path, "GET"], [path, "POST"], [path + "/" + item.id, "PUT"], [path + "/" + item.id, "DELETE"]]);
+  }
+  assert.match(catalogError(new StudioApiError(409, "CONFLICT", "secret"), "profiles", "delete"), /in use/);
+  assert.match(catalogError(new StudioApiError(409, "CONFLICT", "secret"), "profiles", "update"), /portrait may not be ready/);
+});

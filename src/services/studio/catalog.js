@@ -2,6 +2,8 @@ import { StudioApiError } from "./client.js";
 
 export const CATALOG_PAGE_SIZE = 10;
 export const CATALOG = {
+  profiles: { path: "/profiles", title: "Profile", singular: "profile", plural: "profiles", icon: "profile", description: "Manage personal information, biography and portrait." },
+  socialLinks: { path: "/social-links", title: "Social links", singular: "social link", plural: "social links", icon: "social", description: "Manage profile links and their display order." },
   categories: { path: "/technology-categories", title: "Technology categories", singular: "category", plural: "categories", icon: "categories", description: "Group the technologies in your portfolio." },
   technologies: { path: "/technologies", title: "Technologies", singular: "technology", plural: "technologies", icon: "technologies", description: "Manage your technology stack and its categories." },
   certifications: { path: "/certifications", title: "Certifications", singular: "certification", plural: "certifications", icon: "certifications", description: "Manage credentials and their supporting documents." },
@@ -32,8 +34,16 @@ export function makeSlug(value) {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 150).replace(/-+$/, "");
 }
 
-// The career DTOs share the same CRUD flow, but have no display-order field.
-export const CAREER_FIELDS = {
+// Profile and career records have no display-order field.
+export const CONTENT_FIELDS = {
+  profiles: [
+    { key: "fullName", label: "Full name", required: true, max: 150, wide: true },
+    { key: "designation", label: "Designation", max: 150 },
+    { key: "location", label: "Location", max: 255 },
+    { key: "email", label: "Email", type: "email", max: 254, wide: true },
+    { key: "bio", label: "Biography", type: "textarea", max: 20000, wide: true },
+    { key: "imageId", label: "Profile portrait", type: "media", wide: true },
+  ],
   certifications: [
     { key: "name", label: "Certification name", required: true, max: 255, wide: true },
     { key: "issuer", label: "Issuer", required: true, max: 255, wide: true },
@@ -61,9 +71,10 @@ export const CAREER_FIELDS = {
   ],
 };
 
-export const isCareerKind = kind => Object.hasOwn(CAREER_FIELDS, kind);
-export const catalogTitle = (kind, item) => kind === "projects" ? item.title : kind === "experiences" ? item.designation : kind === "education" ? item.degree : item.name;
-export const careerSubtitle = (kind, item) => kind === "certifications" ? item.issuer : kind === "experiences" ? item.company : item.institution;
+export const hasContentFields = kind => Object.hasOwn(CONTENT_FIELDS, kind);
+export const isCareerKind = kind => ["certifications", "experiences", "education"].includes(kind);
+export const catalogTitle = (kind, item) => kind === "profiles" ? item.fullName : kind === "socialLinks" ? item.platform : kind === "projects" ? item.title : kind === "experiences" ? item.designation : kind === "education" ? item.degree : item.name;
+export const contentSubtitle = (kind, item) => kind === "profiles" ? item.designation || "" : kind === "certifications" ? item.issuer : kind === "experiences" ? item.company : item.institution;
 
 export function validLocalDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
@@ -74,9 +85,9 @@ export function validLocalDate(value) {
 const dateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 export const formatCatalogDate = value => validLocalDate(value) ? dateFormatter.format(new Date(value + "T00:00:00Z")) : "—";
 
-function parseCareerItem(kind, item) {
+function parseContentItem(kind, item) {
   const result = { id: item.id, createdAt: item.createdAt, updatedAt: item.updatedAt };
-  for (const field of CAREER_FIELDS[kind]) {
+  for (const field of CONTENT_FIELDS[kind]) {
     const value = item[field.key];
     const valid = field.type === "checkbox" ? typeof value === "boolean"
       : field.type === "media" ? value === null || id(value)
@@ -92,22 +103,22 @@ function parseCareerItem(kind, item) {
   return result;
 }
 
-function careerForm(kind, item) {
-  return Object.fromEntries(CAREER_FIELDS[kind].map(field => [
+function contentForm(kind, item) {
+  return Object.fromEntries(CONTENT_FIELDS[kind].map(field => [
     field.key, item?.[field.key] ?? (field.type === "checkbox" ? false : field.type === "media" ? null : ""),
   ]));
 }
 
-function validateCareerForm(kind, values) {
+function validateContentForm(kind, values) {
   const errors = {}, body = {};
-  for (const field of CAREER_FIELDS[kind]) {
+  for (const field of CONTENT_FIELDS[kind]) {
     const value = values[field.key];
     const label = field.label;
     if (field.type === "checkbox") {
       if (typeof value !== "boolean") errors[field.key] = "Choose whether this is a current job.";
       body[field.key] = value;
     } else if (field.type === "media") {
-      if (value !== null && !id(value)) errors[field.key] = "Choose a valid certificate document.";
+      if (value !== null && !id(value)) errors[field.key] = kind === "profiles" ? "Choose a valid profile image." : "Choose a valid certificate document.";
       body[field.key] = value;
     } else if (field.type === "date") {
       if (value !== "" && !validLocalDate(value)) errors[field.key] = "Enter a valid date.";
@@ -116,6 +127,7 @@ function validateCareerForm(kind, values) {
       if (field.required && !named(value, field.max)) errors[field.key] = label + " is required (up to " + field.max + " characters).";
       else if (typeof value !== "string" || value.length > field.max) errors[field.key] = "Use at most " + field.max + " characters.";
       else if (field.type === "url" && value.trim() && !validHttps(value.trim())) errors[field.key] = "Enter a valid HTTPS URL without credentials.";
+      else if (field.type === "email" && value.trim() && !/^[^\s@]+@[^\s@]+$/.test(value.trim())) errors[field.key] = "Enter a valid email address.";
       body[field.key] = typeof value === "string" ? value.trim() || null : null;
     }
   }
@@ -131,7 +143,7 @@ function validateCareerForm(kind, values) {
 export function parseCatalogItem(kind, item) {
   if (!Object.hasOwn(CATALOG, kind) || !id(item?.id) ||
       !timestamp(item.createdAt) || !timestamp(item.updatedAt)) throw invalid();
-  if (isCareerKind(kind)) return parseCareerItem(kind, item);
+  if (hasContentFields(kind)) return parseContentItem(kind, item);
   if (!order(item.displayOrder)) throw invalid();
   const { id: itemId, displayOrder, createdAt, updatedAt } = item;
   const common = { id: itemId, displayOrder, createdAt, updatedAt };
@@ -146,6 +158,10 @@ export function parseCatalogItem(kind, item) {
     const { title, slug, description, githubUrl, liveUrl, imageId, technologyIds, status } = item;
     return { ...common, title, slug, description, githubUrl, liveUrl, imageId, technologyIds, status };
   }
+  if (kind === "socialLinks") {
+    if (!named(item.platform, 80) || !id(item.profileId) || !validHttps(item.url)) throw invalid();
+    return { ...common, profileId: item.profileId, platform: item.platform, url: item.url };
+  }
   if (!named(item.name)) throw invalid();
   if (kind === "categories") return { ...common, name: item.name };
   if (!id(item.categoryId) || !nullableText(item.iconKey, 150)) throw invalid();
@@ -157,13 +173,14 @@ export function editableCatalogItem(kind, item) {
 }
 
 export function catalogForm(kind, item) {
-  if (isCareerKind(kind)) return careerForm(kind, item);
+  if (hasContentFields(kind)) return contentForm(kind, item);
   const common = { displayOrder: String(item?.displayOrder ?? 0) };
   if (kind === "projects") return {
     ...common, title: item?.title ?? "", slug: item?.slug ?? "", description: item?.description ?? "",
     githubUrl: item?.githubUrl ?? "", liveUrl: item?.liveUrl ?? "", imageId: item?.imageId ?? null,
     technologyIds: [...(item?.technologyIds ?? [])],
   };
+  if (kind === "socialLinks") return { ...common, profileId: item ? String(item.profileId) : "", platform: item?.platform ?? "", url: item?.url ?? "" };
   return { ...common, name: item?.name ?? "", ...(kind === "technologies" ? {
     categoryId: item ? String(item.categoryId) : "", iconKey: item?.iconKey ?? "",
   } : {}) };
@@ -172,7 +189,7 @@ export function catalogForm(kind, item) {
 const optional = value => value.trim() || null;
 
 export function validateCatalogForm(kind, values) {
-  if (isCareerKind(kind)) return validateCareerForm(kind, values);
+  if (hasContentFields(kind)) return validateContentForm(kind, values);
   const errors = {};
   const required = (field, label) => {
     if (!named(values[field])) errors[field] = label + " is required (up to 150 characters).";
@@ -192,6 +209,12 @@ export function validateCatalogForm(kind, values) {
         !values.technologyIds.every(id) || new Set(values.technologyIds).size !== values.technologyIds.length) errors.technologyIds = "Select up to 100 distinct technologies.";
     body = { ...body, title: values.title.trim(), slug: values.slug, description: optional(values.description),
       githubUrl: optional(values.githubUrl), liveUrl: optional(values.liveUrl), imageId: values.imageId, technologyIds: values.technologyIds };
+  } else if (kind === "socialLinks") {
+    const profileId = Number(values.profileId);
+    if (!/^\d+$/.test(values.profileId) || !id(profileId)) errors.profileId = "Select a profile.";
+    if (!named(values.platform, 80)) errors.platform = "Platform is required (up to 80 characters).";
+    if (!validHttps(values.url?.trim())) errors.url = "Enter a valid HTTPS URL without credentials.";
+    body = { ...body, profileId, platform: values.platform.trim(), url: values.url.trim() };
   } else {
     required("name", "Name");
     body.name = values.name.trim();
@@ -252,6 +275,8 @@ export function catalogError(error, kind, action) {
       : "This record or an associated item was not found. Refresh before retrying.";
   if (error?.status === 409) {
     if (action === "delete") return kind === "projects" ? "Only draft projects can be deleted. Refresh to check its status." : "This record may be in use. Remove its associations before deleting it.";
+    if (action !== "list" && kind === "profiles") return "The selected portrait may not be ready, or the record has changed. Refresh and check the selection.";
+    if (action !== "list" && kind === "socialLinks") return "The selected profile or link has changed. Refresh before retrying.";
     if (action !== "list" && isCareerKind(kind)) return kind === "certifications"
       ? "The selected document may not be ready, or the record has changed. Refresh and check the selection."
       : "This record conflicts with its current state. Refresh before retrying.";

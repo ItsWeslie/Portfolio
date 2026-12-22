@@ -22,6 +22,8 @@ export default function StudioCatalogDelete({ kind, item, close, onDeleted, onAt
     close={close} busy={pending}>
     {(!isCareerKind(kind) || kind === "certifications") && <p className="studio-catalog-delete-note">{kind === "projects" ? "Associated technologies and media files will not be deleted."
       : kind === "certifications" ? "The certificate document will remain in the media library."
+      : kind === "profiles" ? "Remove associated social links first. The portrait will remain in the media library."
+      : kind === "socialLinks" ? "The associated profile will not be deleted."
       : "Records used by other portfolio content may not be deleted until those associations are removed."}</p>}
     {error && <p role="alert" className="studio-media-message studio-media-error">{error}</p>}
     <div className="studio-media-dialog-buttons">

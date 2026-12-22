@@ -37,7 +37,9 @@ function SessionRoutes() {
         <Route path="/certifications" element={<StudioCatalog key="certifications" kind="certifications" />} />
         <Route path="/experiences" element={<StudioCatalog key="experiences" kind="experiences" />} />
         <Route path="/education" element={<StudioCatalog key="education" kind="education" />} />
-        {STUDIO_SECTIONS.filter(section => !["/dashboard", "/media", "/technology-categories", "/technologies", "/projects", "/certifications", "/experiences", "/education"].includes(section.path)).map(section => (
+        <Route path="/profiles" element={<StudioCatalog key="profiles" kind="profiles" />} />
+        <Route path="/social-links" element={<StudioCatalog key="socialLinks" kind="socialLinks" />} />
+        {STUDIO_SECTIONS.filter(section => !["/dashboard", "/media", "/technology-categories", "/technologies", "/projects", "/certifications", "/experiences", "/education", "/profiles", "/social-links"].includes(section.path)).map(section => (
           <Route key={section.path} path={section.path} element={<StudioSection section={section} />} />
         ))}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
