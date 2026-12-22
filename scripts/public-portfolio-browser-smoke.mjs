@@ -10,7 +10,10 @@ const fixtures = {
   projects: [{id:1,title:"Live Inventory Project",slug:"inventory",description:"Live project description",githubUrl:"https://github.com/example/inventory",liveUrl:null,imageId:102,displayOrder:0,technologies:[{id:1,name:"PostgreSQL",iconKey:"postgresql",displayOrder:0}]}],
   technologies: [{id:1,name:"Live Database Tools",displayOrder:0,technologies:[{id:1,name:"PostgreSQL",iconKey:"postgresql",displayOrder:0}]}],
   certifications: [{id:1,name:"Live PDF Certificate",issuer:"Live Institute",issuedDate:"2026-12-01",documentId:104,credentialUrl:"https://example.test/verify"}, {id:2,name:"Live Image Certificate",issuer:"Live Institute",issuedDate:"2026-11-01",documentId:105},{id:3,name:"Certificate without upload",issuer:"Another Institute",issuedDate:"2026-01-01",documentId:null}],
-  experiences:[{id:1,company:"Live Company",designation:"Live Engineer",startDate:"2026-01-01",currentJob:true,description:"Experience description"}],
+  experiences:[
+    {id:1,company:"Live Company",designation:"Live Engineer",startDate:"2026-01-01",currentJob:true,description:"Experience description\nSecond line"},
+    {id:2,company:"Previous Company",designation:"Previous Role",startDate:"2024-01-01",endDate:"2025-12-31",currentJob:false,description:null},
+  ],
   education:[{id:1,institution:"Live University",degree:"Live Degree",specialization:"Computer Science",startDate:"2021-01-01",endDate:"2025-01-01",description:"Education description"}],
   resume:{title:"Current resume",documentId:103},
 };
@@ -50,7 +53,37 @@ try {
   await page.locator("#about").getByText("A biography from the published API.").waitFor();
   await page.locator("#projects .deck-summary h3").filter({hasText:"Live Inventory Project"}).waitFor();
   await page.locator("#stack").getByText("Live Database Tools").waitFor();
-  await page.locator("#experience").getByText("Live Company").waitFor();
+  const experience = page.locator("#experience");
+  await experience.getByText("Live Company",{exact:true}).waitFor();
+  const entries = experience.locator(".experience-entry");
+  assert.equal(await entries.count(),2);
+  assert.deepEqual(await entries.locator(".experience-title").allTextContents(),["Live Engineer","Previous Role"],"Studio experience order is preserved");
+  const currentRole = entries.filter({hasText:"Live Engineer"});
+  const previousRole = entries.filter({hasText:"Previous Role"});
+  assert.equal(await currentRole.getAttribute("data-current"),"true");
+  assert.equal(await previousRole.getAttribute("data-current"),"false");
+  assert.equal(await experience.getByText("Current role",{exact:true}).count(),1);
+  assert.equal(await currentRole.locator(".experience-period").innerText(),"2026 – Present");
+  assert.equal(await previousRole.locator(".experience-period").innerText(),"2024 – 2025");
+  assert.equal(await currentRole.locator(".experience-description").textContent(),"Experience description\nSecond line");
+  assert.equal(await previousRole.locator(".experience-description").count(),0);
+  assert.equal(await currentRole.locator(".experience-description").evaluate(el=>getComputedStyle(el).whiteSpace),"pre-wrap");
+  const assertJourneyLayout = async () => {
+    const section = await experience.boundingBox();
+    assert.ok(section);
+    for (const entry of await entries.all()) {
+      const marker = await entry.locator(".experience-marker").boundingBox();
+      const card = await entry.locator(".experience-card").boundingBox();
+      assert.ok(marker && card);
+      assert.ok(marker.x >= section.x && marker.x + marker.width <= card.x,"Timeline marker stays left of its card");
+      assert.ok(card.x + card.width <= section.x + section.width + 1,"Experience card stays within section");
+    }
+  };
+  await assertJourneyLayout();
+  await page.setViewportSize({width:390,height:844});
+  await assertJourneyLayout();
+  await page.setViewportSize({width:1440,height:900});
+  console.log("PASS: professional timeline preserves published order, current and previous roles, dates, descriptions and desktop/mobile alignment.");
   const liveEducation = page.locator("#education[data-content-source=live]");
   await liveEducation.getByText("Live University").waitFor();
   await page.locator("#education .academic-score").waitFor({state:"detached"});
