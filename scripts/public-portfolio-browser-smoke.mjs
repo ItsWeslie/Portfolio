@@ -15,6 +15,7 @@ const fixtures = {
   resume:{title:"Current resume",documentId:103},
 };
 let failedProjects = false;
+let failedCertificate = false;
 let emptyPortfolio = false;
 const requests = [];
 const errors = [];
@@ -32,6 +33,7 @@ try {
     requests.push(resource);
     if (resource.startsWith("media/")) {
       const id = Number(resource.slice(6));
+      if (id === 105 && failedCertificate) return route.fulfill({status:503,contentType:"application/json",body:"{}"});
       if ([101,102,105].includes(id)) return route.fulfill({contentType:"image/png",body:png});
       if ([103,104].includes(id)) return route.fulfill({contentType:"application/pdf",body:"%PDF-1.4\n%%EOF",headers:{"content-disposition":'attachment; filename="certificate.pdf"'}});
       return route.fulfill({status:404});
@@ -76,6 +78,17 @@ try {
   await certs.getByRole("button",{name:/Certificate without upload/}).click();
   await certs.getByText("Certificate preview unavailable").waitFor();
   assert.equal(await certs.getByRole("link",{name:"Download",exact:true}).count(),0);
+  assert.equal(await certs.getByRole("button",{name:"Retry preview"}).count(),0);
+
+  failedCertificate = true;
+  await certs.getByRole("button",{name:/Live Image Certificate/}).click();
+  await certs.getByRole("button",{name:"Retry preview"}).waitFor();
+  assert.equal(await certs.getByRole("link",{name:"Download",exact:true}).count(),0);
+  failedCertificate = false;
+  await certs.getByRole("button",{name:"Retry preview"}).click();
+  await certs.getByRole("button",{name:"View full certificate"}).waitFor();
+  assert.equal(await certs.getByRole("button",{name:"Retry preview"}).count(),0);
+  console.log("PASS: certificate media failure clears stale download, and retry restores the public image.");
   console.log("PASS: all public sections use live metadata, active resume, public images and PDF/image certificates.");
 
   failedProjects = true;

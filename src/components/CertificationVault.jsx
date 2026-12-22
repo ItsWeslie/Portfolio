@@ -190,6 +190,7 @@ export default function CertificationVault({ certifications = localCertification
               {!live && <p className="cert-category">{selected.category}</p>}
               {live && selected.expiryDate && <p className="cert-category">Expires {selected.expiryDate}</p>}
               <div className="cert-actions">
+                {live && file.status === "error" && <Button type="button" variant="outline" onClick={file.retry}>Retry preview</Button>}
                 {canPreview && <Button type="button" className="cert-primary" onClick={openCertificate} aria-haspopup="dialog">
                   <Maximize2 size={16} aria-hidden="true" /> View full certificate
                 </Button>}

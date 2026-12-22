@@ -2,20 +2,27 @@ import { useEffect, useState } from "react";
 
 const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf"]);
 const maxBytes = 20 * 1024 * 1024;
+// Allow the same request window as Studio previews for RDS and private Blob retrieval.
+const previewTimeoutMs = 30000;
 
 export default function useCertificateFile(source) {
   const [file, setFile] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const retry = () => {
+    setFile(null);
+    setRevision(value => value + 1);
+  };
   useEffect(() => {
     setFile(null);
     if (!source) return;
     let active = true;
     let url;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
+    const timer = setTimeout(() => controller.abort(), previewTimeoutMs);
     async function load() {
       try {
         const response = await fetch(source, { cache: "no-store", credentials: "omit", redirect: "error", signal: controller.signal });
-        const type = response.headers.get("content-type")?.split(";")[0].toLowerCase();
+        const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
         if (!response.ok || !allowedTypes.has(type) || Number(response.headers.get("content-length")) > maxBytes) {
           throw new Error("Unsupported certificate file");
         }
@@ -37,7 +44,7 @@ export default function useCertificateFile(source) {
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [source]);
+  }, [source, revision]);
   if (!source) return { status: "empty" };
-  return file?.source === source ? file : { status: "loading" };
+  return file?.source === source ? { ...file, retry } : { status: "loading" };
 }
