@@ -49,11 +49,14 @@ try {
   await page.locator("#projects .deck-summary h3").filter({hasText:"Live Inventory Project"}).waitFor();
   await page.locator("#stack").getByText("Live Database Tools").waitFor();
   await page.locator("#experience").getByText("Live Company").waitFor();
-  await page.locator("#education").getByText("Live University").waitFor();
-  assert.equal(await page.locator("#education .academic-score").count(),0);
+  const liveEducation = page.locator("#education[data-content-source=live]");
+  await liveEducation.getByText("Live University").waitFor();
+  await page.locator("#education .academic-score").waitFor({state:"detached"});
+  assert.equal(await liveEducation.locator(".academic-score").count(),0);
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   await page.setViewportSize({width:1440,height:900});
+  await page.locator('.sw-nav-resume[href="'+root+'media/103"]').waitFor();
   assert.equal(await page.locator(".sw-nav-resume").getAttribute("href"),root+"media/103");
   assert.equal(await page.locator("#contact").getByRole("link",{name:"GitHub"}).getAttribute("href"),"https://github.com/example");
   assert.equal(await page.locator(".editorial-portrait img").getAttribute("src"),root+"media/101");
@@ -89,7 +92,7 @@ try {
   await page.locator("#home").getByText("No active resume available.").waitFor();
   assert.equal(await page.locator("a[href$='Sam_Resume.pdf']").count(),0);
   assert.equal(await page.locator(".sw-nav-resume").count(),0);
-  assert.equal(await page.locator("#experience").count(),0);
+  await page.locator("#experience").waitFor({state:"detached"});
   await page.setViewportSize({width:390,height:844});
   await page.getByRole("button",{name:"Open navigation menu"}).click();
   await page.getByRole("navigation",{name:"Mobile navigation"}).getByRole("link",{name:"Projects"}).click();

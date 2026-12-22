@@ -82,7 +82,6 @@ jobs:
           if [ "$GITHUB_REF" = 'refs/heads/feature/weslie-studio' ]; then
             node scripts/studio-browser-smoke.mjs
           fi
-          node scripts/wave-browser-smoke.mjs
           if [ "$GITHUB_REF" = 'refs/heads/feature/weslie-studio' ]; then
             npm run preview -- --host 127.0.0.1 --port 4174 --outDir "$RUNNER_TEMP/portfolio-release-check" > /tmp/public-portfolio-preview.log 2>&1 &
             live_server=$!
@@ -93,6 +92,7 @@ jobs:
             done
             node scripts/public-portfolio-browser-smoke.mjs
           fi
+          node scripts/wave-browser-smoke.mjs
       - name: Upload 3D preview screenshots
         if: always() && (github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero' || github.ref == 'refs/heads/feature/weslie-studio')
         uses: actions/upload-artifact@v4

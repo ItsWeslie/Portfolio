@@ -25,18 +25,19 @@ export default function SoftwarePortfolio() {
   const certifications = live("certifications");
   const education = live("education");
   const experiences = live("experiences");
+  const showExperience = !!experiences || sections.experiences.status === "error";
   const status = name => ({ status: sections[name].status, retry });
 
   return (
     <div className="sw-shell">
       <a className="sw-skip-link" href="#main-content" onClick={() => document.getElementById("main-content")?.focus({ preventScroll: true })}>Skip to main content</a>
-      <Navbar resumeUrl={resumeUrl} hasExperience={!!experiences} profile={profile} />
+      <Navbar resumeUrl={resumeUrl} hasExperience={showExperience} profile={profile} />
       <main id="main-content" tabIndex={-1}>
         <HeroSection profile={profile} portraitUrl={portraitUrl} resumeUrl={resumeUrl} resumeStatus={sections.resume.status} {...status("profile")} />
         <AboutSection key={sections.profile.status} profile={profile} portraitUrl={portraitUrl} {...status("profile")} />
         <ProjectsSection key={sections.projects.status} projects={projects && adaptProjects(projects, mediaUrl)} {...status("projects")} />
         <TechStackSection groups={live("technologies")} {...status("technologies")} />
-        {experiences && <ExperienceSection experiences={experiences} />}
+        {showExperience && <ExperienceSection experiences={experiences} {...status("experiences")} />}
         <EducationSection key={sections.education.status} records={education && adaptEducation(education)} {...status("education")} />
         <CertificationsSection key={sections.certifications.status} certifications={certifications && adaptCertifications(certifications, mediaUrl)} {...status("certifications")} />
         <WesMindShowcase />
