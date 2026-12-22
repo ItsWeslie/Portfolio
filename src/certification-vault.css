@@ -56,6 +56,14 @@
   cursor: pointer;
 }
 
+/* Radix Select locks background input, but must not remove the page scrollbar
+   or compensate for its width. Scope the override to this portalled menu. */
+body[data-scroll-locked]:has(.cert-sort-menu[data-slot="select-content"]) {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  margin-right: 0 !important;
+}
+
 .cert-results {
   min-height: 44px;
   display: flex;

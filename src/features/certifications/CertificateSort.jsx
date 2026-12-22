@@ -6,7 +6,7 @@ export default function CertificateSort({ value, onValueChange }) {
       <SelectTrigger className="cert-sort-trigger" aria-labelledby="certificate-sort-label">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent position="popper" align="end" sideOffset={6}>
+      <SelectContent className="cert-sort-menu" position="popper" align="end" sideOffset={6}>
         <SelectItem value="newest">Newest</SelectItem>
         <SelectItem value="oldest">Oldest</SelectItem>
         <SelectItem value="title">A–Z</SelectItem>
