@@ -81,7 +81,9 @@ try {
   failedProjects = true;
   await page.reload();
   const projects = page.locator("#projects");
-  await projects.getByText("Live content is temporarily unavailable. Showing the previous public portfolio.").waitFor();
+  await projects.getByRole("button",{name:"Retry live data"}).waitFor();
+  assert.equal(await projects.getByText("Live content is temporarily unavailable.",{exact:false}).count(),0);
+  assert.equal(await page.getByText("Showing the previous public portfolio.",{exact:false}).count(),0);
   await projects.locator(".deck-summary h3").filter({hasText:"Employee Management System"}).waitFor();
   assert.equal(await page.locator("#stack").getByText("Live Database Tools").count(),1);
   failedProjects = false;
@@ -91,11 +93,14 @@ try {
 
   emptyPortfolio = true;
   await page.reload();
-  await projects.getByText("No live content yet. Showing the previous public portfolio.").waitFor();
+  await projects.locator(".deck-summary h3").filter({hasText:"Employee Management System"}).waitFor();
   await page.locator("#home").getByText("No active resume available.").waitFor();
   assert.equal(await page.locator("a[href$='Sam_Resume.pdf']").count(),0);
   assert.equal(await page.locator(".sw-nav-resume").count(),0);
   await page.locator("#experience").waitFor({state:"detached"});
+  assert.equal(await page.getByText("No live content yet.",{exact:false}).count(),0);
+  assert.equal(await page.getByText("Showing the previous public portfolio.",{exact:false}).count(),0);
+  assert.equal(await page.getByText("Loading current portfolio data.",{exact:false}).count(),0);
   await page.setViewportSize({width:390,height:844});
   await page.getByRole("button",{name:"Open navigation menu"}).click();
   await page.getByRole("navigation",{name:"Mobile navigation"}).getByRole("link",{name:"Projects"}).click();
@@ -103,7 +108,7 @@ try {
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   assert.equal(errors.length,0,errors.join("\n"));
   assert.ok(Object.keys(fixtures).every(name=>requests.includes(name)));
-  console.log("PASS: empty API uses marked fallback, inactive resume remains unavailable and mobile navigation works.");
+  console.log("PASS: empty API silently uses the static fallback, inactive resume remains unavailable and mobile navigation works.");
 } finally {
   await browser.close();
 }
