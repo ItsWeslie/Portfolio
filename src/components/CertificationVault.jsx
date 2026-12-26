@@ -1,9 +1,10 @@
 import { filterCertifications, getCertificatePage, selectVisible, paginationItems } from "../features/certifications/certificateFilters";
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Download, Maximize2, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Maximize2, Search, X, FileText, ExternalLink } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import useCertificateFile from "../features/public/useCertificateFile";
 import coreJava from "../assets/coreJava.png";
 import javaNptel from "../assets/javaNptel.png";
 import sweCert from "../assets/SWECert.png";
@@ -20,8 +21,10 @@ const localCertifications = [
 
 
 const PAGE_SIZE = 5;
+// Keep the Radix menu out of the portfolio’s initial JavaScript budget.
+const CertificateSort = lazy(() => import("../features/certifications/CertificateSort"));
 
-export default function CertificationVault({ certifications = localCertifications }) {
+export default function CertificationVault({ certifications = localCertifications, live = false }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("newest");
@@ -32,7 +35,7 @@ export default function CertificationVault({ certifications = localCertification
   const reduceMotion = useReducedMotion();
 
   const categories = useMemo(
-    () => ["All", ...new Set(certifications.map((certificate) => certificate.category))],
+    () => ["All", ...new Set(certifications.map((certificate) => certificate.category).filter(category => category !== "All"))],
     [certifications],
   );
   const filtered = useMemo(
@@ -41,6 +44,11 @@ export default function CertificationVault({ certifications = localCertification
   );
   const { pages, safePage, start, visible } = getCertificatePage(filtered, page, PAGE_SIZE);
   const selected = selectVisible(visible, selectedId);
+  const file = useCertificateFile(live ? selected?.document : null);
+  const documentUrl = live ? file.url : selected?.document;
+  const canPreview = !!documentUrl && (!live || file.type?.startsWith("image/"));
+  const extension = file.type === "application/pdf" ? "pdf" : file.type?.split("/")[1]?.replace("jpeg", "jpg");
+  const filename = live && extension ? selected.title.replace(/[^a-zA-Z0-9 _-]/g, "_") + "." + extension : undefined;
 
   const updateFilters = (nextQuery, nextCategory, nextSort) => {
     const next = filterCertifications(certifications, nextQuery, nextCategory, nextSort);
@@ -59,7 +67,7 @@ export default function CertificationVault({ certifications = localCertification
   };
 
   const openCertificate = () => {
-    if (selected && !dialogRef.current?.open) dialogRef.current?.showModal();
+    if (canPreview && !dialogRef.current?.open) dialogRef.current?.showModal();
   };
   const closeCertificate = () => dialogRef.current?.close();
 
@@ -85,7 +93,7 @@ export default function CertificationVault({ certifications = localCertification
             aria-label="Search certifications"
           />
         </label>
-        <div className="cert-filters" role="group" aria-label="Filter certifications by category">
+        <div className="cert-filters" role="group" aria-label={live ? "Filter certifications by issuer" : "Filter certifications by category"}>
           {categories.map((item) => (
             <Button
               variant="outline"
@@ -99,14 +107,17 @@ export default function CertificationVault({ certifications = localCertification
             </Button>
           ))}
         </div>
-        <label className="cert-sort">
-          Sort by
-          <select value={sort} onChange={(event) => updateFilters(query, category, event.target.value)}>
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-            <option value="title">A–Z</option>
-          </select>
-        </label>
+        <div className="cert-sort">
+          <span id="certificate-sort-label">Sort by</span>
+          <Suspense fallback={
+            <button type="button" className="cert-sort-trigger flex items-center justify-between gap-2" aria-labelledby="certificate-sort-label" disabled>
+              {{ newest: "Newest", oldest: "Oldest", title: "A–Z" }[sort]}
+              <ChevronDown size={16} className="text-muted-foreground" aria-hidden="true" />
+            </button>
+          }>
+            <CertificateSort value={sort} onValueChange={(value) => updateFilters(query, category, value)} />
+          </Suspense>
+        </div>
       </div>
 
       <div className="cert-results">
@@ -139,8 +150,8 @@ export default function CertificationVault({ certifications = localCertification
                   <span className="cert-row-number" aria-hidden="true">{String(start + index + 1).padStart(2, "0")}</span>
                   <span className="cert-row-copy">
                     <strong>{certificate.title}</strong>
-                    <small>{certificate.issuer} · {certificate.year}</small>
-                    <small>{certificate.category}</small>
+                    <small>{[certificate.issuer, certificate.year].filter(Boolean).join(" · ")}</small>
+                    {!live && <small>{certificate.category}</small>}
                   </span>
                   <ChevronRight size={18} aria-hidden="true" />
                 </Button>
@@ -173,19 +184,27 @@ export default function CertificationVault({ certifications = localCertification
               aria-labelledby="certificate-title"
             >
               <h3 id="certificate-title">{selected.title}</h3>
-              <p className="cert-issuer">{selected.issuer} · {selected.year}</p>
-              <button type="button" className="cert-document" onClick={openCertificate}
+              <p className="cert-issuer">{[selected.issuer, selected.year].filter(Boolean).join(" · ")}</p>
+              {canPreview ? <button type="button" className="cert-document" onClick={openCertificate}
                 aria-label={`Open ${selected.title} certificate`} aria-haspopup="dialog">
-                <img src={selected.document} alt={`${selected.title} certificate`} loading="lazy" decoding="async" />
-              </button>
-              <p className="cert-category">{selected.category}</p>
+                <img src={documentUrl} alt={`${selected.title} certificate`} loading="lazy" decoding="async" />
+              </button> : <div className="cert-document portfolio-file-state" role="status">
+                <FileText size={32} aria-hidden="true" />
+                <span>{file.type === "application/pdf" ? "PDF certificate — download to view" : file.status === "loading" ? "Loading certificate…" : "Certificate preview unavailable"}</span>
+              </div>}
+              {!live && <p className="cert-category">{selected.category}</p>}
+              {live && selected.expiryDate && <p className="cert-category">Expires {selected.expiryDate}</p>}
               <div className="cert-actions">
-                <Button type="button" className="cert-primary" onClick={openCertificate} aria-haspopup="dialog">
+                {live && file.status === "error" && <Button type="button" variant="outline" onClick={file.retry}>Retry preview</Button>}
+                {canPreview && <Button type="button" className="cert-primary" onClick={openCertificate} aria-haspopup="dialog">
                   <Maximize2 size={16} aria-hidden="true" /> View full certificate
-                </Button>
-                <Button asChild variant="outline"><a href={selected.document} download>
+                </Button>}
+                {documentUrl && <Button asChild variant="outline"><a href={documentUrl} download={filename || true}>
                   <Download size={16} aria-hidden="true" /> Download
-                </a></Button>
+                </a></Button>}
+                {selected.credentialUrl && <Button asChild variant="outline"><a href={selected.credentialUrl} target="_blank" rel="noreferrer">
+                  <ExternalLink size={16} aria-hidden="true" /> Verify credential
+                </a></Button>}
               </div>
             </motion.article>
           </div>
@@ -204,18 +223,18 @@ export default function CertificationVault({ certifications = localCertification
         aria-label={selected ? undefined : "Full certificate preview"}
         onClick={(event) => { if (event.target === event.currentTarget) closeCertificate(); }}
       >
-        {selected && (
+        {selected && canPreview && (
           <div className="cert-lightbox-content">
             <div className="cert-lightbox-heading">
               <div>
                 <strong id="cert-lightbox-title">{selected.title}</strong>
-                <p>{selected.issuer} · {selected.year}</p>
+                <p>{[selected.issuer, selected.year].filter(Boolean).join(" · ")}</p>
               </div>
               <Button variant="outline" size="icon-lg" type="button" className="cert-lightbox-close" onClick={closeCertificate} aria-label="Close certificate">
                 <X size={21} aria-hidden="true" />
               </Button>
             </div>
-            <img src={selected.document} alt={`${selected.title} certificate, issued by ${selected.issuer} in ${selected.year}`} loading="lazy" decoding="async" />
+            <img src={documentUrl} alt={`${selected.title} certificate, issued by ${selected.issuer}${selected.year ? " in " + selected.year : ""}`} loading="lazy" decoding="async" />
           </div>
         )}
       </dialog>

@@ -10,6 +10,9 @@
 /* Only the current portfolio, shared controls and the standalone lab are shipped. */
 @source "./App.jsx";
 @source "./pages/SoftwarePortfolio.jsx";
+@source "./pages/studio";
+@source "./layouts";
+@source "./components/studio";
 @source "./features";
 @source "./components/ui";
 @source "./components/magicui";

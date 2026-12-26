@@ -1,0 +1,25 @@
+.portfolio-data-status {
+  margin: 0.75rem 0 1.25rem;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .75rem;
+  font-size: .8rem;
+  line-height: 1.5;
+  color: inherit;
+}
+.portfolio-data-status button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  font: inherit;
+}
+.portfolio-image-empty {
+  display: grid;
+  place-items: center;
+  opacity: .55;
+}
+.portfolio-image-empty svg { width: 36px; height: 36px; }
+.portfolio-preserve-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.portfolio-file-state { display: grid; min-height: 180px; place-items: center; align-content: center; gap: .8rem; padding: 1rem; text-align: center; }
+.editorial-portrait img.editorial-portrait-image { object-fit: contain; object-position: bottom center; opacity: 1; }

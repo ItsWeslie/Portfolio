@@ -7,6 +7,7 @@ on:
       - refactor/frontend-design-quality
       - feature/immersive-3d-portfolio
       - feature/editorial-identity-hero
+      - feature/weslie-studio
   pull_request:
     branches:
       - main
@@ -30,7 +31,7 @@ jobs:
       - name: Regression tests
         run: npm test
       - name: Isolated production-mode build verification
-        if: github.ref == 'refs/heads/feature/editorial-identity-hero'
+        if: github.ref == 'refs/heads/feature/editorial-identity-hero' || github.ref == 'refs/heads/feature/weslie-studio'
         env:
           VERCEL_ENV: production
           VITE_SITE_URL: https://portfolio-mu-dun-70.vercel.app/
@@ -41,9 +42,9 @@ jobs:
         run: |
           npm run build -- --outDir "$RUNNER_TEMP/portfolio-release-check"
           node scripts/check-build.mjs "$RUNNER_TEMP/portfolio-release-check" --expect-indexable
-          rm -rf "$RUNNER_TEMP/portfolio-release-check"
       - name: Production build
         env:
+          VITE_PORTFOLIO_DATA_MODE: demo
           # CI preview only: the browser intercepts this endpoint, never the live API.
           VITE_WESMIND_API_URL: /__wesmind-smoke-api
           VITE_EMAILJS_SERVICE_ID: service_ci_mock
@@ -51,18 +52,18 @@ jobs:
           VITE_EMAILJS_PUBLIC_KEY: ci_mock_public_key
         run: npm run build
       - name: Initial bundle budget
-        if: github.ref == 'refs/heads/feature/editorial-identity-hero'
-        run: node scripts/check-build.mjs
+        if: github.ref == 'refs/heads/feature/editorial-identity-hero' || github.ref == 'refs/heads/feature/weslie-studio'
+        run: node scripts/check-build.mjs --expect-demo
       - name: ESLint
         run: npm run lint
       - name: Install preview browser
-        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero'
+        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero' || github.ref == 'refs/heads/feature/weslie-studio'
         run: |
           npm install --prefix "$RUNNER_TEMP/wave-browser" --no-save --package-lock=false playwright@1.51.1
           # Hosted Ubuntu already includes browser runtime libraries; avoid unrelated apt mirror failures.
           "$RUNNER_TEMP/wave-browser/node_modules/.bin/playwright" install chromium
       - name: Browser smoke test and capture 3D previews
-        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero'
+        if: github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero' || github.ref == 'refs/heads/feature/weslie-studio'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/wave-browser/node_modules/playwright/index.mjs
           WESMIND_SMOKE_API: /__wesmind-smoke-api
@@ -75,12 +76,25 @@ jobs:
             if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
             sleep 1
           done
-          if [ "$GITHUB_REF" = 'refs/heads/feature/editorial-identity-hero' ]; then
+          if [ "$GITHUB_REF" = 'refs/heads/feature/editorial-identity-hero' ] || [ "$GITHUB_REF" = 'refs/heads/feature/weslie-studio' ]; then
             node scripts/portfolio-functional-smoke.mjs
+          fi
+          if [ "$GITHUB_REF" = 'refs/heads/feature/weslie-studio' ]; then
+            node scripts/studio-browser-smoke.mjs
+          fi
+          if [ "$GITHUB_REF" = 'refs/heads/feature/weslie-studio' ]; then
+            npm run preview -- --host 127.0.0.1 --port 4174 --outDir "$RUNNER_TEMP/portfolio-release-check" > /tmp/public-portfolio-preview.log 2>&1 &
+            live_server=$!
+            trap 'kill "$server" "$live_server" 2>/dev/null || true' EXIT
+            for attempt in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:4174/ >/dev/null; then break; fi
+              sleep 1
+            done
+            node scripts/public-portfolio-browser-smoke.mjs
           fi
           node scripts/wave-browser-smoke.mjs
       - name: Upload 3D preview screenshots
-        if: always() && (github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero')
+        if: always() && (github.ref == 'refs/heads/feature/immersive-3d-portfolio' || github.ref == 'refs/heads/feature/editorial-identity-hero' || github.ref == 'refs/heads/feature/weslie-studio')
         uses: actions/upload-artifact@v4
         with:
           name: parametric-wave-preview

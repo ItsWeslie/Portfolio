@@ -43,9 +43,26 @@
 .cert-filters button { cursor: pointer; }
 .cert-filters button:hover, .cert-filters button.active { border-color: var(--accent); color: var(--accent); }
 .cert-filters button.active { background: color-mix(in srgb, var(--accent) 7%, var(--surface2)); font-weight: 600; }
-.cert-sort { display: flex; align-items: center; gap: 8px; }
-.cert-sort select { background: var(--surface2); color: var(--text); border: 0; font: inherit; }
-.cert-sort option { background: var(--surface2); color: var(--text); }
+.cert-sort { display: flex; align-items: center; gap: 8px; padding-right: 8px; }
+.cert-sort .cert-sort-trigger {
+  min-width: 98px;
+  height: 38px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Radix Select locks background input, but must not remove the page scrollbar
+   or compensate for its width. Scope the override to this portalled menu. */
+body[data-scroll-locked]:has(.cert-sort-menu[data-slot="select-content"]) {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  margin-right: 0 !important;
+}
 
 .cert-results {
   min-height: 44px;
@@ -131,8 +148,16 @@
   overflow: hidden;
 }
 .cert-document img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.cert-category { margin: 14px 0; color: var(--muted); font-size: var(--text-label); }
-.cert-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.cert-category { margin: 14px 0 0; color: var(--muted); font-size: var(--text-label); }
+.cert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin-top: 18px;
+}
+.cert-actions:empty { display: none; }
 .cert-actions .sw-btn { min-height: 44px; }
 .cert-empty { padding: 40px 12px; border-block: 1px solid var(--line); text-align: center; }
 .cert-empty h3 { margin: 0; font-size: 18px; font-weight: 600; }

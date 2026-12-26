@@ -1,0 +1,147 @@
+.studio-catalog-row {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 19px;
+  min-width: 0;
+}
+.studio-catalog-categories { grid-template-columns: minmax(140px, 1fr) 100px 80px; }
+.studio-catalog-technologies { grid-template-columns: minmax(130px, 1.35fr) minmax(90px, 1fr) minmax(75px, .7fr) 64px 80px; }
+.studio-catalog-projects { grid-template-columns: minmax(130px, 1.1fr) minmax(130px, 1fr) 88px 50px 152px; }
+.studio-catalog-heading { padding-block: 11px; }
+.studio-catalog-name {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.studio-catalog-name > div { min-width: 0; display: grid; gap: 4px; }
+.studio-catalog-name strong { color: var(--text); font-size: .88rem; font-weight: 600; overflow-wrap: anywhere; }
+.studio-catalog-name small { font-size: .75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-catalog-value { min-width: 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+.studio-catalog-tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-width: 0; }
+.studio-catalog-tags .studio-media-badge { overflow-wrap: anywhere; white-space: normal; max-width: 100%; }
+.studio-catalog-form-grid, .studio-catalog-detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.studio-catalog-full { grid-column: 1 / -1; }
+.studio-catalog-field { display: grid; gap: 7px; min-width: 0; }
+.studio-catalog-field label, .studio-catalog-label, .studio-catalog-field legend {
+  font-size: .83rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.studio-catalog-field small, .studio-catalog-image small {
+  color: var(--muted);
+  font-size: .72rem;
+  line-height: 1.4;
+}
+.studio-catalog-field .studio-catalog-field-error { border-left: 2px solid var(--destructive); padding-left: 7px; color: var(--text); }
+.studio-catalog-field input:not([type="checkbox"]), .studio-catalog-field select, .studio-catalog-field textarea {
+  height: 40px;
+  width: 100%;
+  min-width: 0;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: .86rem;
+  padding: 9px 11px;
+}
+.studio-catalog-field select { appearance: auto; }
+.studio-catalog-field select option { color: var(--text); background: var(--surface2); }
+.studio-catalog-field textarea { height: auto; min-height: 98px; resize: vertical; }
+.studio-catalog-field input[aria-invalid="true"], .studio-catalog-field select[aria-invalid="true"], .studio-catalog-field textarea[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+.studio-catalog-field select:focus-visible, .studio-catalog-field textarea:focus-visible, .studio-catalog-check input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.studio-catalog-field legend { width: 100%; margin-bottom: 7px; }
+.studio-catalog-field legend span { float: right; color: var(--muted); font-weight: 400; font-size: .75rem; }
+.studio-catalog-search { display: flex; align-items: center; gap: 9px; color: var(--muted); }
+.studio-catalog-technology-options { max-height: 172px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; }
+.studio-catalog-check { display: flex; align-items: center; gap: 9px; padding: 8px 3px; cursor: pointer; }
+.studio-catalog-check + .studio-catalog-check { border-top: 1px solid var(--line); }
+.studio-catalog-check input { width: 17px; height: 17px; accent-color: var(--accent); flex-shrink: 0; }
+.studio-catalog-check span { display: grid; gap: 2px; font-weight: 500; overflow-wrap: anywhere; }
+.studio-catalog-options-empty { padding: 8px; color: var(--muted); font-size: .78rem; }
+.studio-catalog-image { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--gold-ink); }
+.studio-catalog-image > svg { flex: 0 0 auto; }
+.studio-catalog-image > div { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.studio-catalog-image strong { font-size: .83rem; font-weight: 550; color: var(--text); overflow-wrap: anywhere; }
+.studio-catalog-image button { flex-shrink: 0; }
+.studio-catalog-detail dt { color: var(--muted); font-size: .76rem; }
+.studio-catalog-detail dd { margin-top: 6px; color: var(--text); font-size: .87rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.studio-catalog-detail a { color: var(--gold-ink); text-decoration: underline; }
+.studio-catalog-delete-note { color: var(--muted); font-size: .85rem; line-height: 1.55; }
+@media (max-width: 1100px) and (min-width: 900px) {
+  .studio-catalog-row { gap: 10px; padding-inline: 13px; }
+  .studio-catalog-projects { grid-template-columns: minmax(105px, 1fr) minmax(90px, 1fr) 75px 42px 145px; }
+}
+@media (max-width: 720px) {
+  .studio-catalog-heading { display: none; }
+  .studio-catalog-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .studio-catalog-name { grid-column: 1 / -1; }
+  .studio-catalog-row .studio-media-actions { grid-column: auto; justify-self: end; }
+  .studio-catalog-tags .studio-media-mobile-label { width: 100%; }
+  .studio-catalog-form-grid, .studio-catalog-detail { grid-template-columns: minmax(0, 1fr); }
+  .studio-catalog-image { flex-wrap: wrap; }
+  .studio-catalog-image > div { flex-basis: calc(100% - 38px); }
+}
+
+/* Career records follow the same list and modal layout as the catalog. */
+.studio-catalog-certifications,
+.studio-catalog-experiences,
+.studio-catalog-education {
+  grid-template-columns: minmax(155px, 1.3fr) minmax(145px, .9fr) minmax(80px, .7fr) 112px;
+}
+.studio-career-dates { display: grid; gap: 4px; }
+.studio-career-current { border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 10px 11px; }
+.studio-catalog-field input[type="date"] { color-scheme: light; }
+[data-theme="dark"] .studio-catalog-field input[type="date"] { color-scheme: dark; }
+.studio-catalog-detail-media { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.studio-catalog-detail-media > span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 1100px) and (min-width: 900px) {
+  .studio-catalog-certifications,
+  .studio-catalog-experiences,
+  .studio-catalog-education {
+    grid-template-columns: minmax(115px, 1.15fr) minmax(120px, 1fr) minmax(70px, .7fr) 105px;
+  }
+}
+@media (max-width: 720px) {
+  .studio-catalog-certifications,
+  .studio-catalog-experiences,
+  .studio-catalog-education { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .studio-catalog-certifications .studio-media-actions,
+  .studio-catalog-experiences .studio-media-actions,
+  .studio-catalog-education .studio-media-actions { grid-column: 1 / -1; justify-self: end; }
+}
+
+/* Profile and social links use the same responsive record layout. */
+.studio-catalog-profiles, .studio-catalog-resumes { grid-template-columns: minmax(140px, 1.35fr) minmax(100px, 1fr) minmax(75px, .6fr) 112px; }
+.studio-catalog-socialLinks { grid-template-columns: minmax(105px, 1fr) minmax(105px, 1fr) minmax(120px, 1.4fr) 50px 112px; }
+.studio-social-url a { color: var(--gold-ink); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-social-url a:hover { text-decoration: underline; }
+@media (max-width: 1100px) and (min-width: 900px) {
+  .studio-catalog-profiles, .studio-catalog-resumes { grid-template-columns: minmax(115px, 1.2fr) minmax(95px, 1fr) minmax(65px, .6fr) 105px; }
+  .studio-catalog-socialLinks { grid-template-columns: minmax(90px, 1fr) minmax(90px, 1fr) minmax(95px, 1.2fr) 42px 105px; }
+}
+@media (max-width: 720px) {
+  .studio-catalog-profiles, .studio-catalog-socialLinks, .studio-catalog-resumes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .studio-catalog-profiles .studio-media-actions, .studio-catalog-socialLinks .studio-media-actions, .studio-catalog-resumes .studio-media-actions { grid-column: 1 / -1; justify-self: end; }
+  .studio-social-url { grid-column: 1 / -1; }
+}
+
+/* Publication adds a fourth action to project and resume rows. */
+.studio-catalog-resumes { grid-template-columns: minmax(140px, 1.35fr) minmax(100px, 1fr) minmax(75px, .6fr) 152px; }
+@media (max-width: 1100px) and (min-width: 900px) {
+  .studio-catalog-resumes { grid-template-columns: minmax(115px, 1.2fr) minmax(95px, 1fr) minmax(65px, .6fr) 145px; }
+}
+@media (max-width: 720px) {
+  .studio-catalog-resumes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .studio-catalog-projects .studio-media-actions { grid-column: 1 / -1; justify-self: end; }
+}

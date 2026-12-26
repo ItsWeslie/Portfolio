@@ -6,7 +6,8 @@ const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).h
 const origin = "http://127.0.0.1:4173";
 assert.equal(process.env.WESMIND_SMOKE_API, "/__wesmind-smoke-api", "Run against the mock-configured CI build only");
 assert.equal(process.env.CONTACT_SMOKE, "true", "Contact testing requires CI-only dummy EmailJS configuration");
-const browser = await chromium.launch({headless:true});
+// Keep classic scrollbars enabled so desktop layout-shift regressions are observable.
+const browser = await chromium.launch({headless:true,ignoreDefaultArgs:["--hide-scrollbars"]});
 try {
   const context = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:"reduce",acceptDownloads:true});
   const page = await context.newPage();
@@ -101,10 +102,48 @@ try {
   await certs.locator(".cert-empty").waitFor();
   await certs.getByRole("button",{name:"Clear filters"}).click();
   assert.equal(await certs.locator(".cert-row").count(),5);
-  await certs.locator(".cert-sort select").selectOption("oldest");
+  const sort = certs.getByRole("combobox",{name:"Sort by",exact:true});
+  assert.equal(await sort.innerText(),"Newest");
+  // Force a classic scrollbar just for this regression check, even on platforms
+  // which use overlay scrollbars by default.
+  const scrollbarStyle = await page.addStyleTag({content:"html::-webkit-scrollbar { width: 16px; } html::-webkit-scrollbar-thumb { background: #888; }"});
+  await sort.scrollIntoViewIfNeeded();
+  const readSortLayout = () => page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    scrollbar: innerWidth - document.documentElement.clientWidth,
+    shellWidth: document.querySelector(".sw-shell").getBoundingClientRect().width,
+    sectionLeft: document.querySelector("#certifications").getBoundingClientRect().left,
+    navLeft: document.querySelector(".editorial-nav").getBoundingClientRect().left,
+    bodyMarginRight: getComputedStyle(document.body).marginRight,
+  }));
+  const beforeSort = await readSortLayout();
+  assert.ok(beforeSort.scrollbar > 0, "Certification layout test requires a classic scrollbar");
+  await sort.click();
+  const sortMenu = page.getByRole("listbox");
+  await sortMenu.waitFor();
+  await page.waitForFunction(() => document.body.hasAttribute("data-scroll-locked"));
+  assert.deepEqual(await readSortLayout(),beforeSort,"Opening certificate sort keeps the scrollbar and page alignment");
+  await sortMenu.getByRole("option",{name:"Oldest",exact:true}).click();
+  await sortMenu.waitFor({state:"hidden"});
+  await page.waitForFunction(() => !document.body.hasAttribute("data-scroll-locked"));
+  assert.deepEqual(await readSortLayout(),beforeSort,"Closing certificate sort keeps the page alignment");
+  await scrollbarStyle.evaluate(el=>el.remove());
+  assert.equal(await sort.innerText(),"Oldest");
   assert.match(await certs.locator(".cert-row").first().innerText(),/SQL/);
-  await certs.locator(".cert-sort select").selectOption("title");
+  await sort.press("Enter");
+  await sortMenu.waitFor();
+  await page.keyboard.press("Escape");
+  await sortMenu.waitFor({state:"hidden"});
+  assert.equal(await sort.innerText(),"Oldest");
+  await page.setViewportSize({width:390,height:844});
+  await sort.click();
+  await sortMenu.getByRole("option",{name:"A–Z",exact:true}).click();
+  await sortMenu.waitFor({state:"hidden"});
+  assert.equal(await sort.innerText(),"A–Z");
   assert.match(await certs.locator(".cert-row").first().innerText(),/Certified Software Engineer/);
+  await page.setViewportSize({width:1440,height:900});
+  await certs.getByRole("button",{name:"Clear filters"}).click();
+  assert.equal(await sort.innerText(),"Newest");
   await search.fill("NPTEL");
   assert.equal(await certs.locator("#certificate-title").innerText(),"Programming in Java");
   await certs.getByRole("button",{name:"View full certificate"}).click();

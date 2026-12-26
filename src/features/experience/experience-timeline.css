@@ -1,0 +1,159 @@
+.experience-intro h2 em {
+  color: var(--gold-ink);
+  font-weight: 400;
+}
+
+.experience-timeline {
+  --journey-rail: 36px;
+  --journey-column-gap: 14px;
+  --journey-row-gap: 18px;
+  --journey-marker-center: 24px;
+  display: grid;
+  gap: var(--journey-row-gap);
+  list-style: none;
+  margin: var(--section-content-gap) 0 0;
+  padding: 0;
+}
+
+.experience-entry {
+  display: grid;
+  grid-template-columns: var(--journey-rail) minmax(0, 1fr);
+  column-gap: var(--journey-column-gap);
+  align-items: start;
+  position: relative;
+  min-width: 0;
+}
+
+/* Connect the actual record markers, without extending beyond the last role. */
+.experience-entry:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--journey-rail) / 2 - .5px);
+  top: var(--journey-marker-center);
+  bottom: calc(-1 * (var(--journey-row-gap) + var(--journey-marker-center)));
+  width: 1px;
+  background: var(--gold);
+  opacity: .8;
+}
+
+.experience-marker {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  position: relative;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  margin-top: calc(var(--journey-marker-center) - 9px);
+  border: 1.5px solid var(--gold-ink);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.experience-entry[data-current="true"] .experience-marker {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 18%, transparent);
+}
+
+.experience-entry[data-current="true"] .experience-marker::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold-ink);
+}
+
+.experience-card {
+  gap: 16px;
+  min-width: 0;
+  padding: clamp(18px, 2.5vw, 30px);
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+
+.experience-entry[data-current="true"] .experience-card {
+  border-color: color-mix(in srgb, var(--gold-ink) 52%, var(--line));
+  background: linear-gradient(125deg, color-mix(in srgb, var(--gold) 8%, var(--surface2)), var(--surface2) 76%);
+}
+
+.experience-card .experience-card-header,
+.experience-card .experience-card-content {
+  padding: 0;
+  min-width: 0;
+}
+
+.experience-card .experience-card-header { gap: 6px; }
+
+.experience-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 6px;
+}
+
+.experience-period {
+  margin: 0;
+  font: 500 var(--text-label)/1.5 var(--font-code);
+  color: var(--gold-ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.experience-current-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  color: var(--gold-ink);
+  background: color-mix(in srgb, var(--gold) 11%, var(--surface2));
+  border: 1px solid color-mix(in srgb, var(--gold-ink) 38%, var(--line));
+  border-radius: 999px;
+  font-size: var(--text-label);
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.experience-current-role::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.experience-title {
+  margin: 0;
+  font: 500 clamp(22px, 2.5vw, 30px)/1.22 var(--font-display);
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+
+.experience-company {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.experience-description {
+  margin: 0;
+  max-width: 85ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+@media (max-width: 620px) {
+  .experience-timeline {
+    --journey-rail: 20px;
+    --journey-column-gap: 10px;
+    --journey-row-gap: 14px;
+  }
+  .experience-card { padding: 16px; }
+}
